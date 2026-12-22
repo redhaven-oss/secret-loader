@@ -127,7 +127,7 @@ The read runs within the connection's `acquire_timeout`. When that ends, the con
 
 ### Does SecretSpec work before `try_create`?
 
-Yes. `try_create` installs the framework's TLS crypto provider, only when the process has none. SecretSpec's HTTP client brings its own, and installs none for the process. A load over TLS from a local stand-in for Vault's API worked before `try_create` and after it, and `try_create` worked after the load. SecretSpec's OpenBao provider gave the same.
+Yes. `try_create` installs the framework's TLS crypto provider, only when the process has none. SecretSpec's HTTP client brings its own, and installs none for the process. A load over TLS from a local stand-in for Vault's API worked before `try_create` and after it, and `try_create` worked after the load. SecretSpec's OpenBao provider gave the same. `tests/vaults.rs` now loads over TLS from a real Kubernetes cluster, before the application exists.
 
 AWS Secrets Manager, AWS Parameter Store, Google Secret Manager, Azure Key Vault, Infisical, and Doppler got as far as their first connection before `try_create`, with no panic. No real account was behind them.
 

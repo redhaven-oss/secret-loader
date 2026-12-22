@@ -6,7 +6,8 @@ Each rule of this crate is a check, and each failure names its fix. [`AGENTS.md`
 
 - Rust 1.99 or later. `rust-version` in `Cargo.toml` names it.
 - `cargo install cargo-nextest cargo-mutants cargo-semver-checks`. `scripts/mutants-in-diff` needs the first two, and `scripts/semver` needs the third.
-- Docker, to run the tests on a database server.
+- Docker, to run the tests on a database server and with real vaults.
+- For `scripts/vaults`: `curl`, `jq`, `openssl`, [age](https://age-encryption.org), and [SOPS](https://getsops.io). `apt-get install age` and `go install github.com/getsops/sops/v3/cmd/sops@v3.13.3` get the last two.
 
 ## Before you push
 
@@ -28,7 +29,8 @@ Each rule of this crate is a check, and each failure names its fix. [`AGENTS.md`
    ```
 
    Without `SECRET_LOADER_TEST_DATABASE`, the tests run on SQLite. MariaDB runs as production has it, with `innodb_snapshot_isolation` on, its default from 11.6.2.
-3. Run `scripts/mutants-in-diff --last`. A missed mutant is a changed line that no test checks. Add a test that fails for it. If a line runs only on a server, run the script on that server first, with `SECRET_LOADER_TEST_DATABASE` set.
+3. If your change reaches a vault, or raises the version of SecretSpec, run `scripts/vaults`.
+4. Run `scripts/mutants-in-diff --last`. A missed mutant is a changed line that no test checks. Add a test that fails for it. If a line runs only on a server, run the script on that server first, with `SECRET_LOADER_TEST_DATABASE` set.
 
 ## When a check fails
 
@@ -42,7 +44,7 @@ Branch from `main`, and open the pull request against `main`. A pull request mer
 
 - The owner in [`.github/CODEOWNERS`](.github/CODEOWNERS) approves it. The owner's own pull request needs no approval.
 - The `rules` job of CI warns on each file that holds rules. `.github/CODEOWNERS` names those files by their path.
-- Each CI job passes: `tests`, `semver`, `rules`, and `mutants (0)` to `mutants (3)`. CI runs the tests on SQLite, PostgreSQL, MySQL, and MariaDB.
+- Each CI job passes: `tests`, `vaults`, `semver`, `rules`, and `mutants (0)` to `mutants (3)`. CI runs the tests on SQLite, PostgreSQL, MySQL, and MariaDB.
 - Each review conversation is resolved.
 
 A push after an approval cancels the approval.
@@ -66,6 +68,14 @@ SECRET_LOADER_ORACLE_SEED=7 SECRET_LOADER_ORACLE_STEPS=1000 cargo test --test or
 ```
 
 A failure prints the seed, the step, and the smallest case that still fails. `.github/workflows/oracle.yml` runs it each night on each database, with the run's ID as the seed. A failure there prints the seed: run it again with that seed.
+
+## The vaults
+
+`scripts/vaults` starts real vaults in Docker, on ports of this machine alone, runs `tests/vaults.rs` with them, and removes them. CI runs the same script on each pull request. `scripts/vaults kubernetes` runs the test of one vault. The first run downloads their images, and the package of the AWS Emulator, which has 270 MB. AWS makes no image of it, so the script builds one. It checks the package's SHA-256, and turns its telemetry off. For a new version of the emulator, check AWS's signature of the package with `rpmkeys --checksig` before you change the sum.
+
+Each test stores its values with the vault's own API or tool, and never with SecretSpec. It checks a load with missing secrets and a whole one, a password rotation with a login to PostgreSQL, a vault that gives no answer, a login that the vault refuses, and that nothing prints a value.
+
+To add a vault, start it in `scripts/vaults`, add its feature there and to `[[test]]` in `Cargo.toml`, and give `check` its address, its way to store a value, and what breaks it.
 
 ## The showcase
 
