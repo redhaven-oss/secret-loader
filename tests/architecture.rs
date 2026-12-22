@@ -9,13 +9,13 @@ use syn::visit::{self, Visit};
 use syn::{Item, UseTree};
 
 /// The modules of `src/`, from the bottom layer up. A module uses only the modules below it.
-const LAYERS: [&str; 5] = ["error", "values", "vault", "load", "password"];
+const LAYERS: [&str; 5] = ["error", "values", "vault", "password", "manifest"];
 
-/// The modules that know nothing of the framework or of `SecretSpec`: what an error says, and
+/// The modules that know nothing of the framework or of SecretSpec: what an error says, and
 /// which values a load gives.
 const APART: [&str; 2] = ["error", "values"];
 
-/// `SecretSpec` and the framework's surfaces, with the only modules that use each one, and what the
+/// SecretSpec and the framework's surfaces, with the only modules that use each one, and what the
 /// others do instead. A path is on the longest surface that it starts with.
 const SURFACES: [(&str, &[&str], &str); 4] = [
     (
@@ -34,9 +34,9 @@ const SURFACES: [(&str, &[&str], &str); 4] = [
     ),
     (
         "tokio",
-        &[],
-        "No module of src/ uses Tokio itself. `src/password.rs` does its one blocking call with \
-         `laravel::task::spawn_blocking`. Call that function.",
+        &["password"],
+        "Only `src/password.rs` uses Tokio, for its one call of `tokio::task::spawn_blocking`, \
+         which reads the vault off the async runtime. Call that function.",
     ),
     (
         "laravel_database",
@@ -47,7 +47,7 @@ const SURFACES: [(&str, &[&str], &str); 4] = [
     ),
 ];
 
-/// The items that `SecretSpec` 0.22 hides from its docs, and whose names don't start with `__`.
+/// The items that SecretSpec 0.22 hides from its docs, and whose names don't start with `__`.
 const HIDDEN_BY_SECRETSPEC: [&str; 5] = [
     "integration",
     "into_resolved",
