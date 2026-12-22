@@ -1,0 +1,26 @@
+[package]
+name = "redhaven-secret-loader-with-tenantry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The tests of Red Haven Secret Loader with Tenantry, its tenancy package. Never published."
+license.workspace = true
+repository.workspace = true
+# The published crate `redhaven-secret-loader` never depends on Tenantry, not even in its tests. So
+# the tests of the two together are in this crate, which is never published. `tests/architecture.rs`
+# checks both.
+publish = false
+
+# Its library is empty, and needs nothing. So a build of the workspace's libraries, such as
+# `cargo doc` in `scripts/check`, builds no driver and no Tenantry for it.
+[dev-dependencies]
+laravel-rust = { version = "0.4", default-features = false, features = [
+    "database-mysql",
+    "database-postgres",
+    "database-sqlite",
+] }
+redhaven-secret-loader = { path = ".." }
+redhaven-tenantry = "0.14"
+
+[lints]
+workspace = true

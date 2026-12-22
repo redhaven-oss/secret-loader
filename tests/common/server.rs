@@ -82,12 +82,12 @@ impl User {
     }
 }
 
-/// Runs SQL that names a user and its password, which no value can bind.
+/// Runs SQL that names a user, its password, or a database, which no value can bind.
 #[expect(
     clippy::disallowed_methods,
     reason = "a user's name and its password are no values that SQL can bind"
 )]
-async fn run(administrator: &Connection, sql: String) {
+pub async fn run(administrator: &Connection, sql: String) {
     let sql = db::AssertSqlSafe(sql);
     administrator.query(sql).unprepared().await.unwrap();
 }
