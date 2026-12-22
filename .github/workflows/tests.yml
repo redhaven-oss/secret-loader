@@ -91,6 +91,20 @@ jobs:
         env:
           SECRET_LOADER_TEST_DATABASE: mariadb://root:secret@127.0.0.1:3307/secret_loader
 
+  # Loads and rotations with real vaults, which the script starts in Docker.
+  vaults:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: age and SOPS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+          GOBIN=/usr/local/bin go install github.com/getsops/sops/v3/cmd/sops@v3.13.3
+      - run: scripts/vaults
+
   # The mutants in the pull request's own lines, on each database. Each shard tests a quarter of
   # them, so the four run at the same time.
   mutants:

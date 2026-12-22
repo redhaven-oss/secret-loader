@@ -24,12 +24,14 @@ const MARK: &str = "s3cr3t";
 const STAGE: &str = "SECRET_LOADER_TEST_STAGE";
 const SECRETS: [&str; 2] = ["APP_KEY", "DB_PASSWORD"];
 
+/// Stores one value, by its name, with the vault's own API or tool.
+type Set = Box<dyn Fn(&str, &str)>;
+
 /// A real vault, as one test uses it.
 struct Kept {
     /// Its address, as a manifest has it.
     uri: String,
-    /// Stores one value with the vault's own API or tool.
-    set: Box<dyn Fn(&str, &str)>,
+    set: Set,
 }
 
 fn variable(name: &str) -> String {
@@ -120,7 +122,10 @@ async fn works(test: &str, vault: &Kept) {
     let mut loaded: Vec<_> = manifest.load().unwrap().into_iter().collect();
     loaded.sort();
     let expected = [("APP_KEY", odd), ("DB_PASSWORD", one.clone())];
-    assert!(loaded == expected.map(|(name, value)| (name.to_owned(), value)));
+    assert_eq!(
+        loaded,
+        expected.map(|(name, value)| (name.to_owned(), value))
+    );
 
     rotates(test, vault, &manifest, &one).await;
 }

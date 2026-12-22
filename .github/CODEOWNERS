@@ -15,6 +15,7 @@
 /tests/architecture.rs        @therecluse26
 /tests/secrets_model.rs       @therecluse26
 /tests/oracle/                @therecluse26
+/tests/vaults.rs              @therecluse26
 /examples/showcase/tests/feature_map.rs @therecluse26
 /with-tenantry/tests/deployments.rs @therecluse26
 

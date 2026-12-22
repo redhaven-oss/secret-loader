@@ -128,7 +128,7 @@ Each of these is a feature of this crate, with SecretSpec's name for it. None is
 
 These need no feature: `dotenv`, `env`, `file`, systemd credentials, 1Password, Dashlane, LastPass, Passbolt, Proton Pass, `pass`, and `gopass`. Most of the password managers need their command-line tool where the application runs.
 
-This repository tests the crate with `dotenv` and `file`. The rest is SecretSpec's own work: no test here reads another vault, and no real account of one was tried.
+CI loads secrets and rotates a password with real servers of HashiCorp Vault, OpenBao, Infisical, and Kubernetes, and with files that SOPS and age encrypt. The other tests use `dotenv` and `file`. The rest is SecretSpec's own work, and no test here reads it: most of those vaults run only in their maker's cloud.
 
 ## Limits
 
@@ -139,6 +139,7 @@ This repository tests the crate with `dotenv` and `file`. The rest is SecretSpec
 - The read of a password runs within the connection's `acquire_timeout`, 30 seconds by default. When that ends, the connection fails, and the thread of the read goes on until SecretSpec gives up. In a long outage of a vault that never answers, those threads add up. `docs/design.md` has the numbers.
 - The function gives one password, for whatever host and user the connection has. A replica with another password needs a connection of its own.
 - The settings of SecretSpec, such as `SECRETSPEC_PROFILE`, and a vault's own credentials, such as `VAULT_TOKEN`, belong in the process environment. The framework reads `.env` after the load.
+- The `kubernetes` provider fails when the process environment has `HTTPS_PROXY` or `HTTP_PROXY`. SecretSpec builds its Kubernetes client without support for a proxy.
 - A secret with `as_path` fails the load. SecretSpec deletes the file of such a secret once the load is done.
 - A value that isn't UTF-8 text fails the load.
 - SecretSpec makes a value for a secret with `generate` that has none, and stores it. So a load can write to the vault.
@@ -155,6 +156,7 @@ This repository tests the crate with `dotenv` and `file`. The rest is SecretSpec
 - `tests/production.rs`: rotations on a real server, in both orders, with connections that stay open, and an outage of the vault.
 - `tests/secrets_model.rs`: a Stateright model of the load and of a rotation, with a crash, a timeout, or an error of the vault at any step.
 - `tests/oracle/`: random rotations, outages, lost secrets, and restarts on a real database, and a search of each log for a value.
+- `tests/vaults.rs`: loads and rotations with real vaults. `scripts/vaults` starts them in Docker and runs it.
 - `examples/showcase`: the application's own binary, through a missing secret and a rotation.
 
 ## Disclaimer

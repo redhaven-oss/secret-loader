@@ -1,5 +1,5 @@
-# SecretSpec is a name, not code.
-doc-valid-idents = ["SecretSpec", ".."]
+# Names, not code.
+doc-valid-idents = ["SecretSpec", "HashiCorp", "OpenBao", ".."]
 
 allow-expect-in-tests = true
 allow-indexing-slicing-in-tests = true

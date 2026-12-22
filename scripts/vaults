@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Runs `tests/vaults.rs` with real vaults: HashiCorp Vault, OpenBao, Infisical, a Kubernetes
+# cluster, the AWS Emulator, and files that SOPS and age encrypt. It starts each server in Docker,
+# on ports of this machine alone, and removes them at the end. The arguments go to the test
+# program: `scripts/vaults kubernetes` runs one test. It needs Docker, curl, jq, age, and sops.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+for tool in docker curl jq openssl age age-keygen sops; do
+  command -v "$tool" >/dev/null || {
+    echo "\`$tool\` isn't installed, and scripts/vaults needs it. CONTRIBUTING.md says how to get each tool." >&2
+    exit 1
+  }
+done
+
+folder=$(mktemp -d)
+run=secret-loader-vaults-$$
+clean() {
+  docker ps -aq --filter "label=$run" | xargs -r docker rm -fv >/dev/null
+  docker network rm "$run" >/dev/null 2>&1 || true
+  rm -rf "$folder"
+}
+trap clean EXIT
+
+# Starts a container of this run.
+start() {
+  local name=$1
+  shift
+  docker run -d --label "$run" --name "$run-$name" --network "$run" --network-alias "$name" "$@" >/dev/null
+}
+
+# The address of a container's port on this machine.
+address() { docker port "$run-$1" "$2" | head -1; }
+
+# Waits until a command works, for two minutes at most.
+wait_for() {
+  local what=$1 try
+  shift
+  for try in $(seq 120); do
+    if "$@" >/dev/null 2>&1; then return; fi
+    sleep 1
+  done
+  echo "$what didn't start in two minutes. Its log ends with:" >&2
+  docker logs --tail 20 "$run-$what" >&2
+  exit 1
+}
+
+docker network create "$run" >/dev/null
+
+start postgres -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=secret_loader postgres:17
+start redis redis:7
+start vault -p 127.0.0.1::8200 --cap-add IPC_LOCK -e VAULT_DEV_ROOT_TOKEN_ID=root hashicorp/vault:2.0
+start openbao -p 127.0.0.1::8200 -e BAO_DEV_ROOT_TOKEN_ID=root openbao/openbao:2.7.4 \
+  server -dev -dev-listen-address=0.0.0.0:8200
+start kubernetes -p 127.0.0.1::6443 --privileged rancher/k3s:v1.34.1-k3s1 server --tls-san 127.0.0.1 \
+  --disable=traefik,metrics-server,servicelb,local-storage,coredns
+
+export VAULT_TOKEN=root BAO_TOKEN=root
+SECRET_LOADER_TEST_VAULT=$(address vault 8200)
+SECRET_LOADER_TEST_OPENBAO=$(address openbao 8200)
+SECRET_LOADER_TEST_DATABASE=postgres://postgres:secret@$(address postgres 5432)/secret_loader
+export SECRET_LOADER_TEST_VAULT SECRET_LOADER_TEST_OPENBAO SECRET_LOADER_TEST_DATABASE
+
+# PostgreSQL restarts once at its first start, and only then listens to the network.
+wait_for postgres docker exec "$run-postgres" pg_isready -h 127.0.0.1 -U postgres
+start infisical -p 127.0.0.1::8080 -e TELEMETRY_ENABLED=false -e REDIS_URL=redis://redis:6379 \
+  -e "ENCRYPTION_KEY=$(openssl rand -hex 16)" -e "AUTH_SECRET=$(openssl rand -base64 32)" \
+  -e DB_CONNECTION_URI=postgres://postgres:secret@postgres:5432/postgres \
+  -e SITE_URL=http://127.0.0.1 infisical/infisical:v0.167.29
+
+# age, and SOPS with an age key. The other identity can't decrypt the files.
+age-keygen -o "$folder/identity" 2>/dev/null
+SECRET_LOADER_TEST_AGE_RECIPIENT=$(age-keygen -y "$folder/identity")
+AGE_IDENTITY=$(grep '^AGE-SECRET-KEY' "$folder/identity")
+SECRET_LOADER_TEST_OTHER_AGE_IDENTITY=$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY')
+export SECRET_LOADER_TEST_AGE_RECIPIENT SECRET_LOADER_TEST_OTHER_AGE_IDENTITY AGE_IDENTITY
+export SOPS_AGE_KEY=$AGE_IDENTITY
+
+wait_for vault curl -sf "http://$SECRET_LOADER_TEST_VAULT/v1/sys/health"
+wait_for openbao curl -sf "http://$SECRET_LOADER_TEST_OPENBAO/v1/sys/health"
+
+# Kubernetes: a Secret with no data, and a login that the cluster refuses.
+export SECRET_LOADER_TEST_KUBERNETES=$run-kubernetes
+kubectl() { docker exec "$SECRET_LOADER_TEST_KUBERNETES" kubectl "$@"; }
+wait_for kubernetes kubectl get serviceaccount default
+kubectl create secret generic loader >/dev/null
+export KUBECONFIG=$folder/kubeconfig SECRET_LOADER_TEST_KUBECONFIG_REFUSED=$folder/refused
+docker exec "$SECRET_LOADER_TEST_KUBERNETES" cat /etc/rancher/k3s/k3s.yaml |
+  sed "s|https://127.0.0.1:6443|https://$(address kubernetes 6443)|" >"$KUBECONFIG"
+sed -E '/client-key-data/d; s/client-certificate-data: .*/token: wrong/' \
+  "$KUBECONFIG" >"$SECRET_LOADER_TEST_KUBECONFIG_REFUSED"
+
+# Infisical: its first account, and one project.
+SECRET_LOADER_TEST_INFISICAL=$(address infisical 8080)
+wait_for infisical curl -sf "http://$SECRET_LOADER_TEST_INFISICAL/api/status"
+post() { curl -sS --fail -H "content-type: application/json" "${@:2}" "http://$SECRET_LOADER_TEST_INFISICAL$1"; }
+INFISICAL_TOKEN=$(post /api/v1/admin/bootstrap -d \
+  '{"email":"admin@example.com","password":"a-long-Test-password-1","organization":"tests"}' |
+  jq -er .identity.credentials.token)
+SECRET_LOADER_TEST_INFISICAL_PROJECT=$(post /api/v1/projects -H "authorization: Bearer $INFISICAL_TOKEN" \
+  -d '{"projectName":"tests"}' | jq -er .project.id)
+export INFISICAL_TOKEN SECRET_LOADER_TEST_INFISICAL SECRET_LOADER_TEST_INFISICAL_PROJECT
+
+test=(cargo test --test vaults --features age,awsps,awssm,infisical,kubernetes,openbao,sops,vault)
+"${test[@]}" --no-run
+# Each vault is on this machine. SecretSpec's client of Kubernetes refuses to start with a proxy.
+unset HTTPS_PROXY HTTP_PROXY ALL_PROXY https_proxy http_proxy all_proxy
+"${test[@]}" -- "$@"
