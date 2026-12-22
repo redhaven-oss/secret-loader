@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for tool in docker curl jq openssl age age-keygen sops; do
+for tool in docker curl jq openssl age age-keygen sops sha256sum; do
   command -v "$tool" >/dev/null || {
     echo "\`$tool\` isn't installed, and scripts/vaults needs it. CONTRIBUTING.md says how to get each tool." >&2
     exit 1
@@ -45,6 +45,19 @@ wait_for() {
   exit 1
 }
 
+# AWS publishes its emulator as a package, and no image. This version's signature is AWS's own.
+emulator=1.0.1358-1
+image=secret-loader-aws-emulator:$emulator
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  mkdir "$folder/image"
+  curl -fsS -o "$folder/image/emulator.rpm" \
+    "https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/aws-emulator-$emulator-x86_64.rpm"
+  echo "e05805dac25414f60e247e7947a80c02da9b15781b28c1274caa9235276bf378  $folder/image/emulator.rpm" | sha256sum --check --quiet
+  printf '%s\n' 'FROM amazonlinux:2023' 'COPY emulator.rpm /' 'RUN rpm -i /emulator.rpm' \
+    'ENTRYPOINT ["aws-emulator", "--telemetry", "off", "--bind", "0.0.0.0"]' |
+    docker build -q -t "$image" -f - "$folder/image" >/dev/null
+fi
+
 docker network create "$run" >/dev/null
 
 start postgres -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=secret_loader postgres:17
@@ -52,6 +65,7 @@ start redis redis:7
 start vault -p 127.0.0.1::8200 --cap-add IPC_LOCK -e VAULT_DEV_ROOT_TOKEN_ID=root hashicorp/vault:2.0
 start openbao -p 127.0.0.1::8200 -e BAO_DEV_ROOT_TOKEN_ID=root openbao/openbao:2.7.4 \
   server -dev -dev-listen-address=0.0.0.0:8200
+start aws -p 127.0.0.1::9297 "$image"
 start kubernetes -p 127.0.0.1::6443 --privileged rancher/k3s:v1.34.1-k3s1 server --tls-san 127.0.0.1 \
   --disable=traefik,metrics-server,servicelb,local-storage,coredns
 
@@ -101,8 +115,17 @@ SECRET_LOADER_TEST_INFISICAL_PROJECT=$(post /api/v1/projects -H "authorization: 
   -d '{"projectName":"tests"}' | jq -er .project.id)
 export INFISICAL_TOKEN SECRET_LOADER_TEST_INFISICAL SECRET_LOADER_TEST_INFISICAL_PROJECT
 
+# The AWS Emulator: its own keys, which sign each request, and its own certificate.
+AWS_ENDPOINT_URL=https://$(address aws 9297)
+wait_for aws curl -skf "$AWS_ENDPOINT_URL/__admin/health"
+docker cp -q "$run-aws:/root/.aws/emulator/9297/." "$folder/aws"
+aws_key() { sed -n "s/^$1 = //p" "$folder/aws/emulator_credentials"; }
+AWS_ACCESS_KEY_ID=$(aws_key aws_access_key_id)
+AWS_SECRET_ACCESS_KEY=$(aws_key aws_secret_access_key)
+export AWS_ENDPOINT_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION=us-east-1
+
 test=(cargo test --test vaults --features age,awsps,awssm,infisical,kubernetes,openbao,sops,vault)
 "${test[@]}" --no-run
 # Each vault is on this machine. SecretSpec's client of Kubernetes refuses to start with a proxy.
 unset HTTPS_PROXY HTTP_PROXY ALL_PROXY https_proxy http_proxy all_proxy
-"${test[@]}" -- "$@"
+SSL_CERT_FILE=$folder/aws/ca.pem "${test[@]}" -- "$@"

@@ -128,7 +128,7 @@ Each of these is a feature of this crate, with SecretSpec's name for it. None is
 
 These need no feature: `dotenv`, `env`, `file`, systemd credentials, 1Password, Dashlane, LastPass, Passbolt, Proton Pass, `pass`, and `gopass`. Most of the password managers need their command-line tool where the application runs.
 
-CI loads secrets and rotates a password with real servers of HashiCorp Vault, OpenBao, Infisical, and Kubernetes, and with files that SOPS and age encrypt. The other tests use `dotenv` and `file`. The rest is SecretSpec's own work, and no test here reads it: most of those vaults run only in their maker's cloud.
+CI loads secrets and rotates a password with real servers of HashiCorp Vault, OpenBao, Infisical, and Kubernetes, and with files that SOPS and age encrypt. For AWS Secrets Manager and Parameter Store, it uses the [AWS Emulator](https://github.com/aws/aws-emulator), which AWS makes. The other tests use `dotenv` and `file`. The rest is SecretSpec's own work, and no test here reads it: most of those vaults run only in their maker's cloud.
 
 ## Limits
 

@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 use std::{env, fs, process};
 
 use common::alone;
@@ -75,7 +75,12 @@ fn run(program: &str, arguments: &[&str], input: &str) -> Option<String> {
 
 /// Sends `body` as JSON. `None` when the vault refuses it.
 fn send(arguments: &[&str], body: &Value) -> Option<String> {
-    let mut all = vec!["-sS", "--fail", "-H", "content-type: application/json"];
+    send_as("application/json", arguments, body)
+}
+
+fn send_as(content: &str, arguments: &[&str], body: &Value) -> Option<String> {
+    let content = format!("content-type: {content}");
+    let mut all = vec!["-sS", "--fail", "-H", &content];
     all.extend(arguments);
     all.extend(["--data-binary", "@-"]);
     run("curl", &all, &body.to_string())
@@ -286,10 +291,9 @@ fn aws(service: &str, target: &str, body: &Value) -> Option<String> {
     );
     let signature = format!("aws:amz:{}:{service}", variable("AWS_REGION"));
     let target = format!("X-Amz-Target: {target}");
-    send(
+    send_as(
+        "application/x-amz-json-1.1",
         &[
-            "-H",
-            "content-type: application/x-amz-json-1.1",
             "-H",
             &target,
             "--aws-sigv4",
@@ -304,7 +308,10 @@ fn aws(service: &str, target: &str, body: &Value) -> Option<String> {
     )
 }
 
-const AWS_BROKEN: [(&str, &str); 1] = [("AWS_ENDPOINT_URL", "https://127.0.0.1:1")];
+const AWS_BROKEN: [(&str, &str); 2] = [
+    ("AWS_ENDPOINT_URL", "https://127.0.0.1:1"),
+    ("AWS_SECRET_ACCESS_KEY", "wrong"),
+];
 
 #[tokio::test]
 async fn aws_secrets_manager() {
@@ -312,8 +319,12 @@ async fn aws_secrets_manager() {
         uri: "awssm://us-east-1".to_owned(),
         set: Box::new(|name, value| {
             let id = format!("secretspec/{}/default/{name}", project());
-            let new = json!({ "Name": id, "SecretString": value });
-            let next = json!({ "SecretId": id, "SecretString": value });
+            // AWS wants a new token of 32 characters or more for each version. Its SDKs add one.
+            let since = UNIX_EPOCH.elapsed().unwrap().as_nanos();
+            let token = format!("{since:0>32}");
+            let new = json!({ "Name": id, "SecretString": value, "ClientRequestToken": token });
+            let next =
+                json!({ "SecretId": id, "SecretString": value, "ClientRequestToken": token });
             aws("secretsmanager", "secretsmanager.CreateSecret", &new)
                 .or_else(|| aws("secretsmanager", "secretsmanager.PutSecretValue", &next))
                 .unwrap();

@@ -71,7 +71,7 @@ A failure prints the seed, the step, and the smallest case that still fails. `.g
 
 ## The vaults
 
-`scripts/vaults` starts real vaults in Docker, on ports of this machine alone, runs `tests/vaults.rs` with them, and removes them. CI runs the same script on each pull request. `scripts/vaults kubernetes` runs the test of one vault. The first run downloads their images.
+`scripts/vaults` starts real vaults in Docker, on ports of this machine alone, runs `tests/vaults.rs` with them, and removes them. CI runs the same script on each pull request. `scripts/vaults kubernetes` runs the test of one vault. The first run downloads their images, and the package of the AWS Emulator, which has 270 MB. AWS makes no image of it, so the script builds one. It checks the package's SHA-256, and turns its telemetry off. For a new version of the emulator, check AWS's signature of the package with `rpmkeys --checksig` before you change the sum.
 
 Each test stores its values with the vault's own API or tool, and never with SecretSpec. It checks a load with missing secrets and a whole one, a password rotation with a login to PostgreSQL, a vault that gives no answer, a login that the vault refuses, and that nothing prints a value.
 
