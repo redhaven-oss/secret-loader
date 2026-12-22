@@ -52,7 +52,7 @@ fn main() -> Result<ExitCode, redhaven_secret_loader::Error> {
 
     Ok(app::configure()
         .with_envs(values)
-        .with_config(|config, _| {
+        .with_config(move |config, _| {
             let name = config.database.default.clone();
             if let Some(connection) = config.database.connections.remove(&name) {
                 config.database.add_connection(name, connection.password_provider(password));
@@ -74,7 +74,9 @@ An error names the secrets, the provider, and the profile. It never holds the te
 - `ValidationErrors` holds default values, and its `Debug` prints them.
 - The error of a provider can hold the body of the vault's response.
 
-So the crate takes only the kind of a SecretSpec error, such as `provider_operation_failed`. SecretSpec itself writes a warning with the provider's reason to stderr. An operator reads the reason there.
+So the crate takes only the kind of a SecretSpec error, such as `provider_operation_failed`. SecretSpec itself writes a warning with the provider's reason to stderr. For the rest, such as a wrong manifest, the error says to run `secretspec check`.
+
+`Debug` of a `Manifest` shows none of its text either, for its default values.
 
 ## The model
 
@@ -125,7 +127,7 @@ The read runs within the connection's `acquire_timeout`. When that ends, the con
 
 ### Does SecretSpec work before `try_create`?
 
-Yes. `try_create` installs the framework's TLS crypto provider, only when the process has none. SecretSpec's HTTP client brings its own, and installs none for the process. A load from a Vault server over TLS worked before `try_create` and after it, and `try_create` worked after the load. OpenBao gave the same.
+Yes. `try_create` installs the framework's TLS crypto provider, only when the process has none. SecretSpec's HTTP client brings its own, and installs none for the process. A load over TLS from a local stand-in for Vault's API worked before `try_create` and after it, and `try_create` worked after the load. SecretSpec's OpenBao provider gave the same.
 
 AWS Secrets Manager, AWS Parameter Store, Google Secret Manager, Azure Key Vault, Infisical, and Doppler got as far as their first connection before `try_create`, with no panic. No real account was behind them.
 
@@ -136,7 +138,7 @@ AWS Secrets Manager, AWS Parameter Store, Google Secret Manager, Azure Key Vault
 | Vault | Time |
 | --- | --- |
 | dotenv | 1 ms |
-| Vault over TLS, on the same machine | 12 to 25 ms |
+| A stand-in for Vault over TLS, on the same machine | 12 to 25 ms |
 | Vault that refuses the connection, with SecretSpec's retries | 770 ms, then the error |
 | Vault that accepts and never answers | 181 s, then the error |
 
@@ -162,7 +164,7 @@ SecretSpec's own search goes up from the folder where the binary starts, and fai
 
 SecretSpec writes its value to a temporary file, and deletes the file when the result drops. In the spike, the file was gone once the result was. SecretSpec can keep the files, but then a plain copy of the secret stays on the disk after the application ends.
 
-The crate refuses a load with such a secret, with an error that names it. SecretSpec refuses a password read of one itself.
+The crate refuses each load of a manifest with such a secret, with an error that names it. It refuses it with no value too, so the first value doesn't stop a deployment that worked. It gives SecretSpec a function that writes no file. SecretSpec refuses a password read of one itself.
 
 ### What happens to a value that isn't UTF-8?
 
@@ -190,6 +192,6 @@ SecretSpec alone adds 200 crates, with no provider feature. The crate can't make
 
 ## What SecretSpec does on its own
 
-- It writes a log of each access to `~/.local/state/secretspec/audit.log`, with names and no values, and says so once on stderr.
+- It writes a log of each access to `~/.local/state/secretspec/audit.log`, with names and no values, and says so once on stderr. When it can't write the log, it warns, and the load goes on.
 - It makes and stores a secret that has `generate` and no value. So a load can write to the vault.
 - It reads `SECRETSPEC_PROVIDER`, `SECRETSPEC_PROFILE`, and `SECRETSPEC_SCOPE` from the process environment. The framework reads `.env` after the load, and then exports it. So a load doesn't see these variables in `.env`, and a later password read does. Set them in the process environment.
