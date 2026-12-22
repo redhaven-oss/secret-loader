@@ -6567,6 +6567,8 @@ dependencies = [
  "stateright",
  "syn 2.0.119",
  "tokio",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

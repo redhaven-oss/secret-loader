@@ -1,3 +1,4 @@
+use std::fmt::{self, Debug, Formatter};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -13,8 +14,16 @@ use crate::vault::{self, Source};
 /// SecretSpec chooses the provider and the profile. `SECRETSPEC_PROVIDER` and `SECRETSPEC_PROFILE`
 /// override them. Set these in the process environment, not in `.env`: the framework reads `.env`
 /// after the load.
-#[derive(Clone, Debug)]
+///
+/// Its `Debug` shows none of its text, which can hold a default value.
+#[derive(Clone)]
 pub struct Manifest(Arc<Source>);
+
+impl Debug for Manifest {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Manifest").finish_non_exhaustive()
+    }
+}
 
 impl Manifest {
     /// A manifest from its text, such as `include_str!("../secretspec.toml")`.

@@ -12,7 +12,6 @@ const PROBE: &str = "SECRET_LOADER_PROBE";
 const NOT_CACHED: &str = "does not use a cached provider route";
 const DERIVED: &str = "is derived and has no provider cache";
 
-#[derive(Clone, Debug)]
 pub(crate) enum Source {
     Text(String),
     File(PathBuf),

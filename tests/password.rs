@@ -70,6 +70,22 @@ fn a_password_behind_a_cache_is_refused() {
     assert!(text.contains("through its own route"), "{text}");
 }
 
+/// SecretSpec can't clear a cache in the `env` provider, and says so in an answer of its own. The
+/// crate refuses each answer that it doesn't know.
+#[test]
+fn a_password_behind_a_cache_that_nothing_clears_is_refused() {
+    let vault = Vault::new("cache_stays");
+    let text = vault.text(r#"DB_PASSWORD = { description = "A", providers = ["cached"] }"#);
+    let manifest = Manifest::embedded(text.replace("provider = \"store\"", "provider = \"env\""));
+
+    let text = refused(&manifest);
+
+    assert!(
+        text.contains("SecretSpec couldn't read the secrets"),
+        "{text}"
+    );
+}
+
 #[laravel::test]
 async fn a_derived_password_is_refused_when_its_source_is_behind_a_cache() {
     let vault = Vault::new("derived");

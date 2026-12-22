@@ -205,6 +205,13 @@ fn a_vault_that_fails_gives_an_error() {
 }
 
 #[test]
+fn the_debug_of_a_manifest_shows_none_of_its_text() {
+    let manifest = Manifest::embedded("KEY = { default = \"s3cr3t\" }");
+
+    assert_eq!(format!("{manifest:?}"), "Manifest { .. }");
+}
+
+#[test]
 fn the_debug_of_the_values_shows_the_names_alone() {
     let vault = Vault::new("debug");
     vault.set(&[("APP_NAME", "s3cr3t"), ("API_KEY", "s3cr3t")]);
