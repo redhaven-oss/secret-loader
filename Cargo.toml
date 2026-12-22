@@ -74,6 +74,8 @@ laravel-rust = { version = "0.4", default-features = false, features = [
     "database-sqlite",
 ] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
+# `tests/secrets_model.rs` checks the model of the secrets in each order of its steps.
+stateright = "0.31"
 syn = { version = "2", features = ["full", "visit"] }
 
 # Each target: the library and the tests. The rules for the library alone are at the top of

@@ -51,6 +51,12 @@ The repository has no ruleset yet, so GitHub enforces none of these. People keep
 
 A break of the public API needs a new minor version in `Cargo.toml`. The `semver` job fails until it has one.
 
+## The model of the secrets
+
+`tests/secrets_model.rs` is a Stateright model of an application that loads its secrets and opens connections while the password rotates. The application can crash, a connection can time out, and the vault can fail, at any step. It checks each order of the steps. `cargo test --test secrets_model` runs it in a few seconds.
+
+Its `AWAITS` lists the `.await`s of each function of `src/password.rs` that it models, in their order. Change the model's steps first, so that the model checks the new code, and `AWAITS` after them.
+
 ## The canary
 
 `.github/workflows/canary.yml` runs `scripts/canary` each Monday. It runs the tests on SQLite with the `0.x` branch of the framework, which becomes its next release. A failure is a break that the next framework release brings. It stops no pull request. Run `scripts/canary` to see the break.
