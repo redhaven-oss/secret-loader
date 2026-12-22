@@ -65,18 +65,29 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
+        with:
+          # The showcase is a package outside the workspace, with a target folder of its own.
+          workspaces: |
+            . -> target
+            examples/showcase -> target
       - name: Checks, and the tests on SQLite
         run: scripts/check
       - name: PostgreSQL
-        run: cargo test
+        run: |
+          cargo test
+          cargo test --manifest-path examples/showcase/Cargo.toml
         env:
           SECRET_LOADER_TEST_DATABASE: postgres://postgres:secret@127.0.0.1:5432/secret_loader
       - name: MySQL
-        run: cargo test
+        run: |
+          cargo test
+          cargo test --manifest-path examples/showcase/Cargo.toml
         env:
           SECRET_LOADER_TEST_DATABASE: mysql://root:secret@127.0.0.1:3306/secret_loader
       - name: MariaDB
-        run: cargo test
+        run: |
+          cargo test
+          cargo test --manifest-path examples/showcase/Cargo.toml
         env:
           SECRET_LOADER_TEST_DATABASE: mariadb://root:secret@127.0.0.1:3307/secret_loader
 

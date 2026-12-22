@@ -1,9 +1,9 @@
 # `scripts/check` runs the tests of each member, and of each package that the workspace excludes. None
-# of them is ever published.
+# of them is ever published. `examples/showcase` is a package outside it, with its own lock file.
 [workspace]
 members = []
 default-members = ["."]
-exclude = []
+exclude = ["examples/showcase"]
 
 [workspace.package]
 version = "0.1.0"
