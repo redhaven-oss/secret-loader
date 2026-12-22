@@ -2,15 +2,20 @@
 
 Run `scripts/check` before you finish a change. It runs what CI runs on SQLite. CI also runs the tests on PostgreSQL, MySQL, and MariaDB. To run them on one of those, set `SECRET_LOADER_TEST_DATABASE` to its URL, as `.github/workflows/tests.yml` does.
 
+`docs/design.md` says what the crate does and why.
+
 This crate is a thin wrapper around SecretSpec. SecretSpec talks to the vaults, and this crate never does. It has no vault adapter, and no provider trait of its own.
 
 ## Rules are checks
 
 Each rule of this crate is a check, and each failure names its fix:
 
-- `Cargo.toml`: the lints for each target. `clippy.toml`: what a test may do that the library may not. A banned function or type goes there, with its fix as the `reason`. Each spawn is banned there, and so are `std::env::set_var` and SecretSpec's `Secrets::check`. One function of `src/password.rs` may call `laravel::task::spawn_blocking`.
+- `Cargo.toml`: the lints for each target. `clippy.toml`: what a test may do that the library may not. A banned function or type goes there, with its fix as the `reason`. Each spawn is banned there, and so are `std::env::set_var` and SecretSpec's `Secrets::check`. One function of `src/password.rs` may call `tokio::task::spawn_blocking`.
 - The top of `src/lib.rs`: the lints for the library alone.
 - `tests/architecture.rs`: which module uses which, in `LAYERS`, and which modules use SecretSpec and each framework surface, in `SURFACES`. `src/vault.rs` alone uses the `secretspec` crate, and `src/password.rs` alone uses the framework. The modules in `APART` use neither. `src/` uses no item that the framework or SecretSpec hides from its docs. The library has no `//` comments, and no doc lines on items that aren't `pub`. The manifest of `redhaven-secret-loader` never names Tenantry, and each member of the workspace has `publish = false`. Each package that the workspace excludes has `publish = false`, and `scripts/check` runs its tests. No name of the crate, a module, or the repository holds "laravel".
+- `tests/secrets_model.rs`: a Stateright model of the load at startup and of a password rotation, with one to three connections, and a crash, a timeout, or an error of the vault at any step. Change the model's steps before the code that they model. `tests/architecture.rs` compares its `AWAITS` and `OUTSIDE_THE_MODEL` with `src/password.rs`.
+- `tests/oracle/`: random rotations, outages, and restarts on a real database, with the properties of the model after each step. It runs each night with a new seed, from `.github/workflows/oracle.yml`. A new secret of its manifest has a value that holds its `MARK`, so that the oracle finds it in a log.
+- `examples/showcase/tests/feature_map.rs`: the showcase's README names the line of each feature. Change the map when a line moves.
 - `scripts/semver`: CI compares the public API of the crate with its version on crates.io. A break needs a new minor version in `Cargo.toml`. A version in `Cargo.toml` that crates.io lacks publishes the crate when it reaches main, from `.github/workflows/release.yml` and `scripts/publish`, which publishes nothing when crates.io has the version, or while `Cargo.toml` has `publish = false`. The workflow then tags the commit, such as `v0.1.0`. No one tags by hand.
 - `scripts/mutants-in-diff`: CI runs it on each pull request, on each database. A missed mutant is a changed line that no test checks. cargo-mutants makes no mutant in a function named `new` or in an `impl Default`, so `tests/architecture.rs` fails when one holds logic. Run `scripts/mutants-in-diff --last` to see them on SQLite before you push.
 
@@ -26,4 +31,4 @@ A secret's value never goes in an error, a log, or `Debug` output. An error name
 
 ## Docs
 
-Write doc comments in short sentences, one fact each, in the crate's own words: secret, value, vault, provider, profile, manifest, load, rotation. One thing has one name everywhere.
+Write doc comments in short sentences, one fact each, in the crate's own words: manifest, secret, value, vault, provider, profile, load, rotation. One thing has one name everywhere.

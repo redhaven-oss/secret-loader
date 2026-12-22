@@ -1,0 +1,72 @@
+name: Oracle
+
+# The oracle of the secrets, with a new seed each night, and more steps than the tests run. A failure
+# prints its seed: run `cargo test --test oracle` with that `SECRET_LOADER_ORACLE_SEED` to see it
+# again.
+on:
+  schedule:
+    # Each day at 2:00 AM EST, which is 3:00 AM EDT.
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: The seed, or empty for the run's ID
+        required: false
+
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_LOADER_ORACLE_SEED: ${{ inputs.seed || github.run_id }}
+      SECRET_LOADER_ORACLE_STEPS: 2000
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: secret_loader
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: secret_loader
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -uroot -psecret"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:11.7
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: secret_loader
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: echo "Seed $SECRET_LOADER_ORACLE_SEED, $SECRET_LOADER_ORACLE_STEPS steps" >> "$GITHUB_STEP_SUMMARY"
+      # Each database runs even when one before it fails.
+      - name: SQLite
+        run: cargo test --test oracle -- --nocapture
+      - name: PostgreSQL
+        if: ${{ !cancelled() }}
+        run: cargo test --test oracle -- --nocapture
+        env:
+          SECRET_LOADER_TEST_DATABASE: postgres://postgres:secret@127.0.0.1:5432/secret_loader
+      - name: MySQL
+        if: ${{ !cancelled() }}
+        run: cargo test --test oracle -- --nocapture
+        env:
+          SECRET_LOADER_TEST_DATABASE: mysql://root:secret@127.0.0.1:3306/secret_loader
+      - name: MariaDB
+        if: ${{ !cancelled() }}
+        run: cargo test --test oracle -- --nocapture
+        env:
+          SECRET_LOADER_TEST_DATABASE: mariadb://root:secret@127.0.0.1:3307/secret_loader

@@ -51,6 +51,26 @@ The repository has no ruleset yet, so GitHub enforces none of these. People keep
 
 A break of the public API needs a new minor version in `Cargo.toml`. The `semver` job fails until it has one.
 
+## The model of the secrets
+
+`tests/secrets_model.rs` is a Stateright model of an application that loads its secrets and opens connections while the password rotates. The application can crash, a connection can time out, and the vault can fail, at any step. It checks each order of the steps. `cargo test --test secrets_model` runs it in a few seconds.
+
+Its `AWAITS` lists the `.await`s of each function of `src/password.rs` that it models, in their order. Change the model's steps first, so that the model checks the new code, and `AWAITS` after them.
+
+## The oracle
+
+`tests/oracle/` runs random steps of an application: rotations in the vault and in the database, new connections, outages of the vault, lost secrets, and restarts. After each step, it checks the properties of the model. It runs in a process of its own, and then searches all that the process wrote for a value. On SQLite, which has no users, it compares the two passwords in the place of a login. `cargo test` runs it with a fixed seed, so each run is the same. To run it with another seed and more steps:
+
+```sh
+SECRET_LOADER_ORACLE_SEED=7 SECRET_LOADER_ORACLE_STEPS=1000 cargo test --test oracle
+```
+
+A failure prints the seed, the step, and the smallest case that still fails. `.github/workflows/oracle.yml` runs it each night on each database, with the run's ID as the seed. A failure there prints the seed: run it again with that seed.
+
+## The showcase
+
+`examples/showcase` is an application that gets its secrets from a vault. It is a package outside the workspace, with its own lock file. `scripts/check` runs its clippy and its tests, which start its binary. Its README maps each feature of the crate to its line, and a test checks each line.
+
 ## The canary
 
 `.github/workflows/canary.yml` runs `scripts/canary` each Monday. It runs the tests on SQLite with the `0.x` branch of the framework, which becomes its next release. A failure is a break that the next framework release brings. It stops no pull request. Run `scripts/canary` to see the break.

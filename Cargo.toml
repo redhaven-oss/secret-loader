@@ -1,9 +1,9 @@
 # `scripts/check` runs the tests of each member, and of each package that the workspace excludes. None
-# of them is ever published.
+# of them is ever published. `examples/showcase` is a package outside it, with its own lock file.
 [workspace]
 members = []
 default-members = ["."]
-exclude = []
+exclude = ["examples/showcase"]
 
 [workspace.package]
 version = "0.1.0"
@@ -56,6 +56,10 @@ exclude = [
 
 [dependencies]
 laravel-rust = { version = "0.4", default-features = false, features = ["database"] }
+# It talks to the vaults. Without its command line, and with no provider that needs a feature.
+secretspec = { version = "0.22", default-features = false }
+# The one blocking call, which reads the vault off the async runtime.
+tokio = { version = "1", features = ["rt"] }
 
 # An application's own `laravel-rust` selects the database driver. The framework doesn't compile
 # without one, so a build of this crate alone selects one here.
@@ -63,6 +67,28 @@ laravel-rust = { version = "0.4", default-features = false, features = ["databas
 database-mysql = ["laravel-rust/database-mysql"]
 database-postgres = ["laravel-rust/database-postgres"]
 database-sqlite = ["laravel-rust/database-sqlite"]
+# The providers of SecretSpec that need a feature, each with SecretSpec's name for it. The others,
+# such as `dotenv`, `env`, `file`, and `onepassword`, need none.
+aac = ["secretspec/aac"]
+age = ["secretspec/age"]
+akv = ["secretspec/akv"]
+awsps = ["secretspec/awsps"]
+awssm = ["secretspec/awssm"]
+bw = ["secretspec/bw"]
+bws = ["secretspec/bws"]
+doppler = ["secretspec/doppler"]
+ejson = ["secretspec/ejson"]
+gcsm = ["secretspec/gcsm"]
+infisical = ["secretspec/infisical"]
+kdbx = ["secretspec/kdbx"]
+keeper = ["secretspec/keeper"]
+keyring = ["secretspec/keyring"]
+kubernetes = ["secretspec/kubernetes"]
+openbao = ["secretspec/openbao"]
+scaleway = ["secretspec/scaleway"]
+setec = ["secretspec/setec"]
+sops = ["secretspec/sops"]
+vault = ["secretspec/vault"]
 
 [package.metadata.docs.rs]
 features = ["database-sqlite"]
@@ -73,8 +99,16 @@ laravel-rust = { version = "0.4", default-features = false, features = [
     "database-postgres",
     "database-sqlite",
 ] }
+# The property tests of `src/values.rs`, as in Tenantry.
+proptest = { version = "1", default-features = false, features = ["std"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
+# `tests/secrets_model.rs` checks the model of the secrets in each order of its steps.
+stateright = "0.31"
 syn = { version = "2", features = ["full", "visit"] }
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+# The oracle searches each log for a value.
+tracing = "0.1"
+tracing-subscriber = "0.3"
 
 # Each target: the library and the tests. The rules for the library alone are at the top of
 # `src/lib.rs`. `clippy.toml` holds what a test may do, and the banned functions and types.
