@@ -6564,6 +6564,7 @@ dependencies = [
  "proc-macro2",
  "proptest",
  "secretspec",
+ "serde_json",
  "stateright",
  "syn 2.0.119",
  "tokio",
