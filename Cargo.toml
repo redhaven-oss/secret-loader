@@ -1,0 +1,82 @@
+# `scripts/check` runs the tests of each member, and of each package that the workspace excludes. None
+# of them is ever published.
+[workspace]
+members = []
+default-members = ["."]
+exclude = []
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/redhaven-oss/secret-loader"
+
+# Line numbers, without the rest of the debug info. Each mutant relinks every test binary, and
+# this cuts that time.
+[profile.dev]
+debug = "line-tables-only"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+allow_attributes_without_reason = "warn"
+
+[package]
+name = "redhaven-secret-loader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Load secrets from any vault into Laravel for Rust, with SecretSpec."
+license.workspace = true
+repository.workspace = true
+keywords = ["laravel", "secrets", "vault", "secretspec", "config"]
+categories = ["config", "web-programming"]
+# The first release removes this line. Until then, `.github/workflows/release.yml` publishes
+# nothing, so a merge to main can't publish a crate that loads no secret yet.
+publish = false
+# The tools of this repository. A user of the crate needs none of them.
+exclude = [
+  ".cargo/",
+  ".claude/",
+  ".config/",
+  ".github/",
+  "docs/",
+  "examples/",
+  "scripts/",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "CONTRIBUTING.md",
+  "ROADMAP.md",
+  "clippy.toml",
+  "with-tenantry/",
+]
+
+[dependencies]
+laravel-rust = { version = "0.4", default-features = false, features = ["database"] }
+
+# An application's own `laravel-rust` selects the database driver. The framework doesn't compile
+# without one, so a build of this crate alone selects one here.
+[features]
+database-mysql = ["laravel-rust/database-mysql"]
+database-postgres = ["laravel-rust/database-postgres"]
+database-sqlite = ["laravel-rust/database-sqlite"]
+
+[package.metadata.docs.rs]
+features = ["database-sqlite"]
+
+[dev-dependencies]
+laravel-rust = { version = "0.4", default-features = false, features = [
+    "database-mysql",
+    "database-postgres",
+    "database-sqlite",
+] }
+proc-macro2 = { version = "1", features = ["span-locations"] }
+syn = { version = "2", features = ["full", "visit"] }
+
+# Each target: the library and the tests. The rules for the library alone are at the top of
+# `src/lib.rs`. `clippy.toml` holds what a test may do, and the banned functions and types.
+[lints]
+workspace = true

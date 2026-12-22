@@ -1,0 +1,144 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Compares the public API of each crate with its version on crates.io.
+  semver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-semver-checks
+      - run: scripts/semver
+
+  # Names each file of the pull request that holds rules of the crate, in a warning. It never fails.
+  rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: echo "## Files that hold rules" >> "$GITHUB_STEP_SUMMARY"
+      - run: scripts/rules-changed
+
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: secret_loader
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: secret_loader
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -uroot -psecret"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:11.7
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: secret_loader
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Checks, and the tests on SQLite
+        run: scripts/check
+      - name: PostgreSQL
+        run: cargo test
+        env:
+          SECRET_LOADER_TEST_DATABASE: postgres://postgres:secret@127.0.0.1:5432/secret_loader
+      - name: MySQL
+        run: cargo test
+        env:
+          SECRET_LOADER_TEST_DATABASE: mysql://root:secret@127.0.0.1:3306/secret_loader
+      - name: MariaDB
+        run: cargo test
+        env:
+          SECRET_LOADER_TEST_DATABASE: mariadb://root:secret@127.0.0.1:3307/secret_loader
+
+  # The mutants in the pull request's own lines, on each database. Each shard tests a quarter of
+  # them, so the four run at the same time.
+  mutants:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      SHARD: ${{ matrix.shard }}/4
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: secret_loader
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: secret_loader
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -uroot -psecret"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:11.7
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: secret_loader
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants,cargo-nextest
+      - name: Mutants on SQLite
+        run: scripts/mutants-in-diff --shard "$SHARD"
+      - name: Mutants on PostgreSQL
+        run: scripts/mutants-in-diff --shard "$SHARD"
+        env:
+          SECRET_LOADER_TEST_DATABASE: postgres://postgres:secret@127.0.0.1:5432/secret_loader
+      - name: Mutants on MySQL
+        run: scripts/mutants-in-diff --shard "$SHARD"
+        env:
+          SECRET_LOADER_TEST_DATABASE: mysql://root:secret@127.0.0.1:3306/secret_loader
+      - name: Mutants on MariaDB
+        run: scripts/mutants-in-diff --last --shard "$SHARD"
+        env:
+          SECRET_LOADER_TEST_DATABASE: mariadb://root:secret@127.0.0.1:3307/secret_loader

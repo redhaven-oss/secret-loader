@@ -1,0 +1,29 @@
+# redhaven-secret-loader
+
+Run `scripts/check` before you finish a change. It runs what CI runs on SQLite. CI also runs the tests on PostgreSQL, MySQL, and MariaDB. To run them on one of those, set `SECRET_LOADER_TEST_DATABASE` to its URL, as `.github/workflows/tests.yml` does.
+
+This crate is a thin wrapper around SecretSpec. SecretSpec talks to the vaults, and this crate never does. It has no vault adapter, and no provider trait of its own.
+
+## Rules are checks
+
+Each rule of this crate is a check, and each failure names its fix:
+
+- `Cargo.toml`: the lints for each target. `clippy.toml`: what a test may do that the library may not. A banned function or type goes there, with its fix as the `reason`. Each spawn is banned there, and so are `std::env::set_var` and SecretSpec's `Secrets::check`. One function of `src/password.rs` may call `laravel::task::spawn_blocking`.
+- The top of `src/lib.rs`: the lints for the library alone.
+- `tests/architecture.rs`: which module uses which, in `LAYERS`, and which modules use SecretSpec and each framework surface, in `SURFACES`. `src/vault.rs` alone uses the `secretspec` crate, and `src/password.rs` alone uses the framework. The modules in `APART` use neither. `src/` uses no item that the framework or SecretSpec hides from its docs. The library has no `//` comments, and no doc lines on items that aren't `pub`. The manifest of `redhaven-secret-loader` never names Tenantry, and each member of the workspace has `publish = false`. Each package that the workspace excludes has `publish = false`, and `scripts/check` runs its tests. No name of the crate, a module, or the repository holds "laravel".
+- `scripts/semver`: CI compares the public API of the crate with its version on crates.io. A break needs a new minor version in `Cargo.toml`. A version in `Cargo.toml` that crates.io lacks publishes the crate when it reaches main, from `.github/workflows/release.yml` and `scripts/publish`, which publishes nothing when crates.io has the version, or while `Cargo.toml` has `publish = false`. The workflow then tags the commit, such as `v0.1.0`. No one tags by hand.
+- `scripts/mutants-in-diff`: CI runs it on each pull request, on each database. A missed mutant is a changed line that no test checks. cargo-mutants makes no mutant in a function named `new` or in an `impl Default`, so `tests/architecture.rs` fails when one holds logic. Run `scripts/mutants-in-diff --last` to see them on SQLite before you push.
+
+When a review corrects the same mistake twice, add a check instead of a line in this file. Take the first that fits: a type that makes the mistake impossible, a `clippy.toml` entry, a lint, a rule in `tests/architecture.rs`, a behaviour test. Write its message for the next agent, and name the fix in it.
+
+## Secrets
+
+A secret's value never goes in an error, a log, or `Debug` output. An error names the secret, the provider, and the profile. It never wraps an error of SecretSpec, whose text can hold a line of the manifest.
+
+## The name
+
+"Laravel" is a trademark, and this project isn't affiliated with Laravel. Use the name only to say what the crate is for, as in "for Laravel for Rust".
+
+## Docs
+
+Write doc comments in short sentences, one fact each, in the crate's own words: secret, value, vault, provider, profile, manifest, load, rotation. One thing has one name everywhere.
