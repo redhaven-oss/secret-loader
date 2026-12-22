@@ -34,7 +34,12 @@ const OUTSIDE_THE_MODEL: &[(&str, &str)] = &[];
 /// same list from src/, and fails when the code changes. Then change the model first, and this
 /// list after it.
 #[expect(dead_code, reason = "tests/architecture.rs reads it")]
-const AWAITS: &[(&str, &[&str])] = &[("password::current", &["spawn_blocking"])];
+const AWAITS: &[(&str, &[&str])] = &[
+    ("password::current", &["spawn_blocking(read)"]),
+    ("values::collect", &[]),
+    ("vault::load", &[]),
+    ("vault::read", &[]),
+];
 
 /// How many secrets the manifest declares. Each one is required. The first is the password.
 const SECRETS: usize = 2;

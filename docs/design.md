@@ -40,7 +40,7 @@ The crate doesn't:
 
 No type of SecretSpec is in the public API. So a new version of SecretSpec doesn't force a breaking release of this crate. The framework's `PasswordRequest` and its `Result` are in the API, because `password_provider` asks for them.
 
-The modules, from the bottom: `error`, `values`, `vault`, `password`, `manifest`. `error` and `values` need nothing of the framework or of SecretSpec. Only `vault` uses SecretSpec.
+The modules, from the bottom: `error`, `values`, `vault`, `manifest`, `password`. `error` and `values` need nothing of the framework or of SecretSpec. Only `vault` uses SecretSpec.
 
 ## In `main`
 
