@@ -1,0 +1,22 @@
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+
+# A spawned task or thread goes on after its caller gives up, and no one reads its error. So each
+# reason names what to do instead.
+disallowed-methods = [
+    { path = "laravel::task::spawn", reason = "the task outlives its caller, and no one reads its error. Do the work in the caller's task, and `.await` it" },
+    { path = "laravel::task::background", reason = "the task outlives its caller, and no one reads its error. Do the work in the caller's task, and `.await` it" },
+    { path = "laravel::task::spawn_blocking", reason = "SecretSpec's API blocks, and one function of `src/password.rs` calls it off the async runtime. Call that function. Its one call has `#[expect(clippy::disallowed_methods, reason = ..)]`" },
+    { path = "tokio::task::spawn", reason = "the task outlives its caller, and no one reads its error. Do the work in the caller's task, and `.await` it" },
+    { path = "tokio::task::spawn_blocking", reason = "SecretSpec's API blocks, and one function of `src/password.rs` calls it off the async runtime, with `laravel::task::spawn_blocking`. Call that function" },
+    { path = "std::thread::spawn", reason = "the thread outlives its caller, and no one reads its error. For a blocking read of the vault, call the one function of `src/password.rs` that does it off the async runtime" },
+    { path = "std::env::set_var", reason = "each child process inherits the process environment, and a change to it races with each thread that reads it. Give the values to `ApplicationBuilder::with_envs`, which keeps them in the application" },
+    { path = "secretspec::Secrets::check", reason = "it can prompt for a missing secret, so an application would wait for a person to start. Use `Secrets::validate`, which returns each missing secret" },
+    { path = "laravel::db::AssertSqlSafe", reason = "it sends text as SQL with no bound values. The library sends no SQL. A test that changes a user's password, which no database binds, has `#[expect(clippy::disallowed_methods, clippy::disallowed_types, reason = ..)]` on its one function" },
+]
+
+disallowed-types = [
+    { path = "laravel::db::AssertSqlSafe", reason = "it sends text as SQL with no bound values. The library sends no SQL. A test that changes a user's password, which no database binds, has `#[expect(clippy::disallowed_methods, clippy::disallowed_types, reason = ..)]` on its one function" },
+]

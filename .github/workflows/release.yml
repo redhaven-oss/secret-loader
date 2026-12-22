@@ -1,0 +1,75 @@
+name: Release
+
+# Publishes `redhaven-secret-loader` to crates.io when main gets a version in `Cargo.toml` that
+# crates.io doesn't have, then tags the commit with `v` and the version. So a pull request that
+# raises the version releases it when it merges, and no one tags by hand. A push to main whose
+# version crates.io has publishes nothing, so a run that stopped can run again. The org secret
+# `CARGO_REGISTRY_TOKEN` holds a crates.io token that may publish the crate. Give only the
+# repositories that publish access to it. While `Cargo.toml` has `publish = false`, a push publishes
+# nothing.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: The version in Cargo.toml, and whether crates.io has it
+        id: version
+        run: |
+          package=$(cargo metadata --no-deps --format-version 1 |
+            jq -c '.packages[] | select(.name == "redhaven-secret-loader")')
+          version=$(jq -r .version <<<"$package")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if jq -e '.publish == []' <<<"$package" >/dev/null; then
+            echo "Cargo.toml has \`publish = false\`, so this run publishes nothing."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          elif cargo info --color never "redhaven-secret-loader@$version" --registry crates-io 2>&1 |
+            grep -qE "^version: $version( |$)"; then
+            echo "crates.io has redhaven-secret-loader $version, so this run publishes nothing."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new == 'true'
+        uses: Swatinem/rust-cache@v2
+      - if: steps.version.outputs.new == 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-semver-checks
+      - name: Checks, and the tests on SQLite
+        if: steps.version.outputs.new == 'true'
+        run: scripts/check
+      - name: The public API against crates.io
+        if: steps.version.outputs.new == 'true'
+        run: scripts/semver
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        run: scripts/publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - name: Tag the release
+        if: steps.version.outputs.new == 'true'
+        run: |
+          tag="v${{ steps.version.outputs.version }}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "The tag $tag exists already."
+          else
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "$tag"
+          fi
