@@ -34,9 +34,6 @@ license.workspace = true
 repository.workspace = true
 keywords = ["laravel", "secrets", "vault", "secretspec", "config"]
 categories = ["config", "web-programming"]
-# The first release removes this line. Until then, `.github/workflows/release.yml` publishes
-# nothing, so a merge to main can't publish a crate that loads no secret yet.
-publish = false
 # The tools of this repository. A user of the crate needs none of them.
 exclude = [
   ".cargo/",

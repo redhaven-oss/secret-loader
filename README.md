@@ -13,8 +13,6 @@ Load secrets from any vault into Laravel for Rust.
 
 ## Installation
 
-The crate isn't on crates.io yet. Once it is:
-
 ```toml
 [dependencies]
 redhaven-secret-loader = { version = "0.1", features = ["vault"] }
