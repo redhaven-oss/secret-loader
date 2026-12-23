@@ -1,6 +1,6 @@
 # Roadmap
 
-This file records the gaps of Red Haven Secret Loader 0.1. For each gap, it says what the crate has, what stays the application's job or SecretSpec's, and when the gap is done. `docs/design.md` gives the design that each gap keeps.
+This file records the gaps of Red Haven Secret Loader 0.2. For each gap, it says what the crate has, what stays the application's job or SecretSpec's, and when the gap is done. `docs/design.md` gives the design that each gap keeps.
 
 Three rules hold for each gap:
 
