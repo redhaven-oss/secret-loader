@@ -1,8 +1,8 @@
 # `scripts/check` runs the tests of each member, and of each package that the workspace excludes. None
 # of them is ever published. `examples/showcase` is a package outside it, with its own lock file.
 [workspace]
-members = []
-default-members = ["."]
+members = ["with-tenantry"]
+default-members = [".", "with-tenantry"]
 exclude = ["examples/showcase"]
 
 [workspace.package]
