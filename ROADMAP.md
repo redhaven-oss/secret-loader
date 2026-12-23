@@ -12,7 +12,7 @@ Three rules hold for each gap:
 
 | Gap | What it is | The crate's part |
 | --- | --- | --- |
-| G-1 | The tests with Tenantry. | Open. It waits for Tenantry on crates.io. |
+| G-1 | The tests with Tenantry. | Closed. `with-tenantry/` has them. |
 | G-2 | A public way to ask SecretSpec for a value past its cache. | Open. SecretSpec's part comes first. |
 | G-3 | A password read that stops at its timeout. | Open. SecretSpec's part comes first. |
 | G-4 | A password for each host and user. | Open. |
@@ -21,10 +21,10 @@ Three rules hold for each gap:
 
 ### G-1: The tests with Tenantry
 
-- **Before.** With a database for each tenant, Tenantry copies the application's connection for each tenant, and its password function with it. So a rotation has to reach each tenant's pool. No test of this repository checks it.
-- **What it has now.** The published crate names no tenancy package. `tests/architecture.rs` checks that.
+- **Before.** With a database for each tenant, Tenantry copies the application's connection for each tenant, and its password function with it. So a rotation has to reach each tenant's pool. No test of this repository checked it.
+- **What it has now.** `with-tenantry/`, which is never published, starts an application with Tenantry and loaded secrets. A tenant's new connection logs in after a rotation, on each server. The published crate names no tenancy package, and `tests/architecture.rs` checks that.
 - **Stays.** The secrets of a customer. Customers come and go while an application runs, so a load at startup is too early for them.
-- **Done when.** `with-tenantry/`, which is never published, starts an application with Tenantry and loaded secrets. A tenant's new connection logs in after a rotation, on each server.
+- **Closed** by the tests in `with-tenantry/tests/tenantry.rs`, with Tenantry 0.14.
 
 ### G-2: A read past the cache
 
