@@ -26,6 +26,8 @@ done < <(jq -r '.packages[] | [.name, .manifest_path] | @tsv' <<<"$packages")
 cp Cargo.toml Cargo.lock "$canary"
 trap 'cp "$canary/Cargo.toml" "$canary/Cargo.lock" .' EXIT
 perl -pi -e "s/^(laravel-rust = \\{ version = )\"[^\"]+\"/\$1\"$version\"/" Cargo.toml
+# Tenantry asks for the released framework too, so its tests can't run with a later one.
+perl -pi -e 's/^members = .*/members = []/; s/^default-members = .*/default-members = ["."]/' Cargo.toml
 
 from_the_clone='[.packages[] | select(.name == "laravel-rust")] | length == 1 and .[0].source == null'
 if ! cargo metadata "${patches[@]}" --format-version 1 | jq -e "$from_the_clone" >/dev/null; then
