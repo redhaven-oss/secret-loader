@@ -1,6 +1,6 @@
 # Roadmap
 
-This file records the gaps of Red Haven Secret Loader 0.1. For each gap, it says what the crate has, what stays the application's job or SecretSpec's, and when the gap is done. `docs/design.md` gives the design that each gap keeps.
+This file records the gaps of Red Haven Secret Loader 0.2. For each gap, it says what the crate has, what stays the application's job or SecretSpec's, and when the gap is done. `docs/design.md` gives the design that each gap keeps.
 
 Three rules hold for each gap:
 
@@ -24,7 +24,7 @@ Three rules hold for each gap:
 - **Before.** With a database for each tenant, Tenantry copies the application's connection for each tenant, and its password function with it. So a rotation has to reach each tenant's pool. No test of this repository checked it.
 - **What it has now.** `with-tenantry/`, which is never published, starts an application with Tenantry and loaded secrets. A tenant's new connection logs in after a rotation, on each server. The published crate names no tenancy package, and `tests/architecture.rs` checks that.
 - **Stays.** The secrets of a customer. Customers come and go while an application runs, so a load at startup is too early for them.
-- **Closed** by the tests in `with-tenantry/tests/tenantry.rs`, with Tenantry 0.14.
+- **Closed** by the tests in `with-tenantry/tests/tenantry.rs`, with Tenantry 0.15.
 
 ### G-2: A read past the cache
 

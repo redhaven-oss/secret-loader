@@ -15,10 +15,10 @@ Load secrets from any vault into Laravel for Rust.
 
 ```toml
 [dependencies]
-redhaven-secret-loader = { version = "0.1", features = ["vault"] }
+redhaven-secret-loader = { version = "0.2", features = ["vault"] }
 ```
 
-It needs Laravel for Rust 0.4 and Rust 1.99. It uses the database driver that the application's `laravel-rust` selects.
+It needs Laravel for Rust 0.5 and Rust 1.99. An application on Laravel for Rust 0.4 needs version 0.1 of this crate. It uses the database driver that the application's `laravel-rust` selects.
 
 Declare the secrets in a `secretspec.toml`, beside `Cargo.toml`. It holds no value, so commit it:
 
