@@ -69,6 +69,10 @@ SECRET_LOADER_ORACLE_SEED=7 SECRET_LOADER_ORACLE_STEPS=1000 cargo test --test or
 
 A failure prints the seed, the step, and the smallest case that still fails. `.github/workflows/oracle.yml` runs it each night on each database, with the run's ID as the seed. A failure there prints the seed: run it again with that seed.
 
+## The tests with Tenantry
+
+`with-tenantry/` is a member of the workspace that is never published. Its tests start an application with Tenantry, in its mode with a database for each tenant, so the published crate never depends on Tenantry. `cargo test` runs them, on the database that `SECRET_LOADER_TEST_DATABASE` names.
+
 ## The vaults
 
 `scripts/vaults` starts real vaults in Docker, on ports of this machine alone, runs `tests/vaults.rs` with them, and removes them. CI runs the same script on each pull request. `scripts/vaults kubernetes` runs the test of one vault. The first run downloads their images, and the package of the AWS Emulator, which has 270 MB. AWS makes no image of it, so the script builds one. It checks the package's SHA-256, and turns its telemetry off. For a new version of the emulator, check AWS's signature of the package with `rpmkeys --checksig` before you change the sum.

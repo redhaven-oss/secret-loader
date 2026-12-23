@@ -6557,6 +6557,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "recursive"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0786a43debb760f491b1bc0269fe5e84155353c67482b9e60d0cfb596054b43e"
+dependencies = [
+ "recursive-proc-macro-impl",
+ "stacker",
+]
+
+[[package]]
+name = "recursive-proc-macro-impl"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "76009fbe0614077fc1a2ce255e3a1881a2e3a3527097d5dc6d8212c585e7e38b"
+dependencies = [
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "redhaven-secret-loader"
 version = "0.1.0"
 dependencies = [
@@ -6570,6 +6590,78 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "redhaven-secret-loader-with-tenantry"
+version = "0.1.0"
+dependencies = [
+ "laravel-rust",
+ "redhaven-secret-loader",
+ "redhaven-tenantry",
+]
+
+[[package]]
+name = "redhaven-tenant-contract"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cc4b44982101a4f121dad42c88a54415301ad752e036a1303c68acb4070232a"
+dependencies = [
+ "inventory",
+ "tokio",
+]
+
+[[package]]
+name = "redhaven-tenantry"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "16e46d2140695fbeba13174f6366fedebdbc76500ac95aeef24841bf80558b91"
+dependencies = [
+ "form_urlencoded",
+ "inventory",
+ "laravel-rust",
+ "redhaven-tenant-contract",
+ "redhaven-tenantry-database-url",
+ "redhaven-tenantry-guard",
+ "redhaven-tenantry-host",
+ "redhaven-tenantry-macros",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "redhaven-tenantry-database-url"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8114c3783167e42b99b2c1ab9c9594cf338a114bbcf158afc8c059cffb295b9e"
+
+[[package]]
+name = "redhaven-tenantry-guard"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3e2faac8bd98b1f7d59b3675096df444597eec1dc1129b5fc2a09b0e78e9d816"
+dependencies = [
+ "sqlparser",
+]
+
+[[package]]
+name = "redhaven-tenantry-host"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccf17dc9b07a919ab940b7dc0eb279c486f1a0f9d93776541c63a4744b900aac"
+
+[[package]]
+name = "redhaven-tenantry-macros"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc5c3a4f4c0f7716efcb824b435c6f1e35b3ae4efcd28811336bfd63165c5890"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -7718,6 +7810,28 @@ checksum = "7ef958a98b9d5da290cfc78946e9f3e61e1e62a18db0d92cac0b83cc161491a9"
 dependencies = [
  "base64ct",
  "der 0.8.3",
+]
+
+[[package]]
+name = "sqlparser"
+version = "0.64.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92e0d273b4f8ddd14a35ed36862acbc9cc96cec578e36ee1881a9d42e0e0f2c8"
+dependencies = [
+ "log",
+ "recursive",
+ "sqlparser_derive",
+]
+
+[[package]]
+name = "sqlparser_derive"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5fa4939c717eaef717f244768d35a5f93c62e1d440865097d2edef7d86ddb7e0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

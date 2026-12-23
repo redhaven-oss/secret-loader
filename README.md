@@ -157,6 +157,7 @@ CI loads secrets and rotates a password with real servers of HashiCorp Vault, Op
 - `tests/secrets_model.rs`: a Stateright model of the load and of a rotation, with a crash, a timeout, or an error of the vault at any step.
 - `tests/oracle/`: random rotations, outages, lost secrets, and restarts on a real database, and a search of each log for a value.
 - `tests/vaults.rs`: loads and rotations with real vaults. `scripts/vaults` starts them in Docker and runs it.
+- `with-tenantry/`: an application with [Tenantry](https://crates.io/crates/redhaven-tenantry), which has a database for each tenant. A tenant's new connection logs in after a rotation. This crate itself never depends on Tenantry.
 - `examples/showcase`: the application's own binary, through a missing secret and a rotation.
 
 ## Disclaimer
