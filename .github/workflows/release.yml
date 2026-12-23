@@ -5,8 +5,7 @@ name: Release
 # raises the version releases it when it merges, and no one tags by hand. A push to main whose
 # version crates.io has publishes nothing, so a run that stopped can run again. The org secret
 # `CARGO_REGISTRY_TOKEN` holds a crates.io token that may publish the crate. Give only the
-# repositories that publish access to it. While `Cargo.toml` has `publish = false`, a push publishes
-# nothing.
+# repositories that publish access to it.
 on:
   push:
     branches: [main]

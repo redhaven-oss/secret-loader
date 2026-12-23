@@ -97,4 +97,4 @@ An agent works with your account. So its pull requests are yours, and you answer
 
 ## Releases
 
-A pull request releases when it raises the version in `Cargo.toml` and merges. On that push to `main`, `.github/workflows/release.yml` checks the crate, publishes it to crates.io, and tags the commit, such as `v0.1.0`. While `Cargo.toml` has `publish = false`, it publishes nothing.
+A pull request releases when it raises the version in `Cargo.toml` and merges. On that push to `main`, `.github/workflows/release.yml` checks the crate, publishes it to crates.io, and tags the commit, such as `v0.1.0`.
