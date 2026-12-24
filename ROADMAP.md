@@ -16,7 +16,7 @@ Three rules hold for each gap:
 | G-2 | A public way to ask SecretSpec for a value past its cache. | Open. SecretSpec's part comes first. |
 | G-3 | A password read that stops at its timeout. | Open. SecretSpec's part comes first. |
 | G-4 | A password for each host and user. | Open. |
-| G-5 | A console command that loads no secret. | Open. |
+| G-5 | A console command that loads no secret. | Closed by decision. |
 | G-6 | A secret other than a password that changes without a restart. | Closed by decision for 0.1. |
 
 ### G-1: The tests with Tenantry
@@ -52,7 +52,7 @@ Three rules hold for each gap:
 - **Before.** `main` loads the secrets before the framework reads the command.
 - **What it has now.** Each command loads them. `docs/design.md` has the cost for each kind of vault. An application can test the command in its own `main`.
 - **Stays.** Which commands need no secret. Only the application knows that.
-- **Done when.** The framework has a public hook between the parse of the command and the build of the configuration. The crate loads there, for the commands that need it.
+- **Closed** by decision. A command that runs with a secret missing is worse than one that fails, and other loaders, such as `secretspec run`, load before each command too. An application can skip the load in its own `main`.
 
 ### G-6: A secret that changes while the application runs
 
