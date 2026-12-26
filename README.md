@@ -15,7 +15,7 @@ Load secrets from any vault into Laravel for Rust.
 
 ```toml
 [dependencies]
-redhaven-secret-loader = { version = "0.2", features = ["vault"] }
+redhaven-secret-loader = { version = "0.3", features = ["vault"] }
 ```
 
 It needs Laravel for Rust 0.5 and Rust 1.99. An application on Laravel for Rust 0.4 needs version 0.1 of this crate. It uses the database driver that the application's `laravel-rust` selects.
@@ -133,7 +133,8 @@ CI loads secrets and rotates a password with real servers of HashiCorp Vault, Op
 - A value of the vault replaces a local variable of the same name, from `.env` or from the process environment.
 - A library that reads the process environment itself, such as the AWS SDK, doesn't see the values. Give it its credentials from the application's configuration.
 - A secret other than a database password needs a restart to change.
-- `main` also runs the console commands, so each one loads the secrets, and fails when the vault does. A vault that accepts connections and never answers held a load for three minutes. An application can test the command in its own `main`, before the load.
+- `main` also runs the console commands, so each one loads the secrets, and fails when the vault does. An application can test the command in its own `main`, before the load.
+- A load stops after 30 seconds, and the application doesn't start. When a vault is slower, or a password manager waits for a person, give it more time with `Manifest::load_within`.
 - The read of a password runs within the connection's `acquire_timeout`, 30 seconds by default. When that ends, the connection fails, and the thread of the read goes on until SecretSpec gives up. In a long outage of a vault that never answers, those threads add up. `docs/design.md` has the numbers.
 - The function gives one password, for whatever host and user the connection has. A replica with another password needs a connection of its own.
 - The settings of SecretSpec, such as `SECRETSPEC_PROFILE`, and a vault's own credentials, such as `VAULT_TOKEN`, belong in the process environment. The framework reads `.env` after the load.

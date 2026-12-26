@@ -1,6 +1,6 @@
 # Roadmap
 
-This file records the gaps of Red Haven Secret Loader 0.2. For each gap, it says what the crate has, what stays the application's job or SecretSpec's, and when the gap is done. `docs/design.md` gives the design that each gap keeps.
+This file records the gaps of Red Haven Secret Loader 0.3. For each gap, it says what the crate has, what stays the application's job or SecretSpec's, and when the gap is done. `docs/design.md` gives the design that each gap keeps.
 
 Three rules hold for each gap:
 
@@ -35,8 +35,8 @@ Three rules hold for each gap:
 
 ### G-3: A read that stops
 
-- **Before.** A blocking read can't be stopped. After the `acquire_timeout` of its connection, its thread goes on until SecretSpec gives up.
-- **What it has now.** The connection fails in time, and the next one logs in once the vault answers. `tests/production.rs` checks both.
+- **Before.** A blocking read of a password can't be stopped. After the `acquire_timeout` of its connection, its thread goes on until SecretSpec gives up.
+- **What it has now.** The connection fails in time, and the next one logs in once the vault answers. `tests/production.rs` checks both. A load at startup has a time limit of its own, and its thread ends with the process.
 - **Stays.** The `acquire_timeout` itself, which the application sets.
 - **Done when.** SecretSpec takes a time limit for a read, and the crate gives it one. A test with a vault that never answers finds no thread of a read after the limit.
 
