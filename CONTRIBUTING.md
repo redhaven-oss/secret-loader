@@ -49,7 +49,7 @@ Branch from `main`, and open the pull request against `main`. A pull request mer
 
 A push after an approval cancels the approval.
 
-The repository has no ruleset yet, so GitHub enforces none of these. People keep them.
+Two rulesets of GitHub enforce these. `Checks` asks for the jobs `passed`, which needs each other job, and `age`. Nobody can bypass it. `Owner` asks for the approval. A pull request that changes only `Cargo.lock` or `rust-toolchain.toml` needs no approval when each new version is at least 3 days old, which `age` checks.
 
 A break of the public API needs a new minor version in `Cargo.toml`. The `semver` job fails until it has one.
 
@@ -85,9 +85,13 @@ To add a vault, start it in `scripts/vaults`, add its feature there and to `[[te
 
 `examples/showcase` is an application that gets its secrets from a vault. It is a package outside the workspace, with its own lock file. `scripts/check` runs its clippy and its tests, which start its binary. Its README maps each feature of the crate to its line, and a test checks each line.
 
-## The canary
+## The maintenance
 
-`.github/workflows/canary.yml` runs `scripts/canary` each Monday. It runs the tests on SQLite with the `0.x` branch of the framework, which becomes its next release. A failure is a break that the next framework release brings. It stops no pull request. Run `scripts/canary` to see the break.
+[redhaven-maintenance](https://github.com/redhaven-oss/redhaven-maintenance) looks after this repository. Its daily run opens the pull requests that move the crate to a new `laravel-rust`, and tests it with the framework's next release. Renovate opens the ones for other crates, for Actions, and for Rust.
+
+`.github/shared.sha256` names the files that are the same in each Red Haven repository. `scripts/check` fails when one of them changes here. Change it in `shared/` of redhaven-maintenance, which then opens a pull request here.
+
+`rust-toolchain.toml` names the version of Rust that CI uses, and `rustup` installs it on the first run of `cargo`.
 
 ## Agents
 
