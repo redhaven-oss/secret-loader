@@ -1,10 +1,13 @@
 use std::fmt::{self, Debug, Formatter};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::error::Error;
 use crate::values::Values;
 use crate::vault::{self, Source};
+
+const LIMIT: Duration = Duration::from_secs(30);
 
 /// The `secretspec.toml` that declares an application's secrets.
 ///
@@ -48,16 +51,42 @@ impl Manifest {
     /// A value replaces a variable of the same name. No value goes in the process environment, so
     /// no child process inherits one.
     ///
-    /// It blocks until the provider answers. SecretSpec makes and stores a value for a secret that
+    /// It blocks until the provider answers, for 30 seconds at most. [`Manifest::load_within`] takes
+    /// another limit. SecretSpec makes and stores a value for a secret that
     /// has `generate` and no value.
     ///
     /// # Errors
     ///
     /// Fails when a required secret has no value, when the manifest gives a secret `as_path`, when a value isn't
-    /// UTF-8 text, and when SecretSpec can't read the manifest or a provider. The error names each
-    /// such secret, and the load gives no value.
+    /// UTF-8 text, when SecretSpec can't read the manifest or a provider, and when the time is up. The
+    /// error names each secret that is wrong, and the load gives no value.
     pub fn load(&self) -> Result<Values, Error> {
-        vault::load(&self.0)
+        self.load_within(LIMIT)
+    }
+
+    /// [`Manifest::load`] with a time limit of its own.
+    ///
+    /// Use it for a slow vault, or for a provider that waits for a person, such as a password manager
+    /// that asks for a fingerprint.
+    ///
+    /// Nothing can stop SecretSpec. When the time is up, its thread goes on until it gives up or the
+    /// process exits. So exit on the error, as `main` does when it returns it.
+    ///
+    /// ```no_run
+    /// use std::time::Duration;
+    ///
+    /// use redhaven_secret_loader::Manifest;
+    ///
+    /// # const SECRETS: &str = "";
+    /// let values = Manifest::embedded(SECRETS).load_within(Duration::from_secs(120))?;
+    /// # Ok::<(), redhaven_secret_loader::Error>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Fails when [`Manifest::load`] does.
+    pub fn load_within(&self, limit: Duration) -> Result<Values, Error> {
+        vault::load(self.source(), limit)
     }
 
     pub(crate) fn source(&self) -> Arc<Source> {

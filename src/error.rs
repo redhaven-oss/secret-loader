@@ -1,4 +1,5 @@
 use std::fmt::{self, Debug, Display, Formatter};
+use std::time::Duration;
 
 /// Why a load or a password read gave no value.
 ///
@@ -16,6 +17,7 @@ pub(crate) enum Problem {
     PasswordNotText { secret: String },
     Feature { provider: String, feature: String },
     SecretSpec { kind: &'static str },
+    Late { limit: Duration },
     Stopped,
 }
 
@@ -74,7 +76,12 @@ impl Display for Error {
                 "SecretSpec couldn't read the secrets: `{kind}`. Its own text can hold a value, so it \
                  isn't here. Run `secretspec check` on the same manifest to see it"
             ),
-            Problem::Stopped => write!(f, "The thread that read the password stopped"),
+            Problem::Late { limit } => write!(
+                f,
+                "The provider didn't give the secrets within {limit:?}. Check that the vault answers, \
+                 or give the load more time with `Manifest::load_within`"
+            ),
+            Problem::Stopped => write!(f, "The thread that read the vault stopped"),
         }
     }
 }

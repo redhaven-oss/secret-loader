@@ -1,7 +1,7 @@
 //! A model of an application that loads its secrets and opens connections: the load at startup,
 //! the password read of each new connection, its login, and a rotation of the password. Stateright
 //! checks the properties in each order of their steps, with a crash of the application, a timeout
-//! of a connection, or an error of the vault at any step.
+//! of the load or of a connection, or an error of the vault at any step.
 //!
 //! A step is the code of one task between two `.await`s, or one read of the vault, so a step runs
 //! whole. The doc of each step names the functions that it models. `tests/architecture.rs` checks
@@ -13,8 +13,8 @@
 //! A password is its version: each rotation raises it by one. So an older password is a smaller
 //! number.
 //!
-//! A timeout leaves the thread of its read behind. That thread changes nothing, and no one reads
-//! its result, so the model has no step for it.
+//! A timeout leaves the thread of its read behind. No one reads the result of that thread, so the
+//! model has no step for it.
 //!
 //! A `fault!` scenario breaks its properties: a fault that the code would have if it did what the
 //! scenario says. It fails when the model no longer breaks them.
@@ -118,6 +118,8 @@ enum Action {
     Crash,
     /// The vault fails the load.
     LoadError,
+    /// The time limit of the load ends.
+    LoadTimeout,
     /// The vault fails the read of a connection.
     ReadError(usize),
     /// The connection's `acquire_timeout` ends.
@@ -205,7 +207,7 @@ impl Model for Application {
             Main::Load { .. } => {
                 actions.push(Action::Main);
                 if fault {
-                    actions.extend([Action::Crash, Action::LoadError]);
+                    actions.extend([Action::Crash, Action::LoadError, Action::LoadTimeout]);
                 }
             }
             Main::Collect => {
@@ -276,7 +278,7 @@ impl Model for Application {
                 }
                 state.faults += 1;
             }
-            Action::LoadError => {
+            Action::LoadError | Action::LoadTimeout => {
                 state.main = Main::Refused;
                 state.faults += 1;
             }

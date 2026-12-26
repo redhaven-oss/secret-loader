@@ -1,6 +1,6 @@
 # Design
 
-This file records the design of Red Haven Secret Loader 0.2: what it does, its types, and the answers of the spikes that came before the code. Each measurement is of SecretSpec 0.22.0 and Laravel for Rust 0.4.0. Version 0.2 needs Laravel for Rust 0.5, whose password function is the same. It takes one version of the framework, because `Manifest::password` has a type of the framework: with two, Cargo could give the crate another one than the application has.
+This file records the design of Red Haven Secret Loader 0.3: what it does, its types, and the answers of the spikes that came before the code. Each measurement is of SecretSpec 0.22.0 and Laravel for Rust 0.4.0. It needs Laravel for Rust 0.5, whose password function is the same. It takes one version of the framework, because `Manifest::password` has a type of the framework: with two, Cargo could give the crate another one than the application has.
 
 ## Scope
 
@@ -33,7 +33,8 @@ The crate doesn't:
 | Item | What it is |
 | --- | --- |
 | `struct Manifest` | Where the declarations are: `Manifest::embedded(text)` and `Manifest::file(path)`. It reads nothing until a load. |
-| `Manifest::load` | Gives `Values`, or an `Error`. |
+| `Manifest::load` | Gives `Values`, or an `Error`, within 30 seconds. |
+| `Manifest::load_within` | The same, with a time limit of its own. |
 | `struct Values` | The name and the value of each secret, for `ApplicationBuilder::with_envs`. Its `Debug` shows the names alone. |
 | `Manifest::password` | Checks one secret, then gives the function for `ConnectionConfig::password_provider`. |
 | `struct Error` | What is wrong, with the names, the provider, and the profile. Its `Debug` is its `Display` text. |
@@ -80,7 +81,7 @@ So the crate takes only the kind of a SecretSpec error, such as `provider_operat
 
 ## The model
 
-`tests/secrets_model.rs` is a Stateright model of the startup and of a rotation. It came before the code. Up to three connections open at once, and the password rotates in the vault and in the database, in either order. The application can crash, a connection can time out, and the vault can fail, at any step. These properties hold in each state:
+`tests/secrets_model.rs` is a Stateright model of the startup and of a rotation. It came before the code. Up to three connections open at once, and the password rotates in the vault and in the database, in either order. The application can crash, the load or a connection can time out, and the vault can fail, at any step. These properties hold in each state:
 
 - The application never starts when a required secret is missing.
 - A failed load passes no secret.
@@ -131,6 +132,14 @@ Yes. `try_create` installs the framework's TLS crypto provider, only when the pr
 
 AWS Secrets Manager, AWS Parameter Store, Google Secret Manager, Azure Key Vault, Infisical, and Doppler got as far as their first connection before `try_create`, with no panic. No real account was behind them.
 
+### How does a load stop at its limit?
+
+SecretSpec's own limits let a load wait for 181 seconds, and it takes none from its caller. So the load runs on a thread, and the caller waits for the result up to the limit. When the time is up, the load fails, and gives no value.
+
+Nothing can stop the thread. It ends with the process, which exits at once when `main` returns the error. An application that goes on after the error keeps the thread until SecretSpec gives up. That thread can still store a value for a secret with `generate`, and the next load reads it.
+
+The limit is 30 seconds, as for a connection of the framework. A provider such as 1Password can wait for a person, so `Manifest::load_within` takes another limit.
+
 ### What does a load cost a console command?
 
 `main` also runs the console commands, so each one loads. One secret took:
@@ -140,7 +149,8 @@ AWS Secrets Manager, AWS Parameter Store, Google Secret Manager, Azure Key Vault
 | dotenv | 1 ms |
 | A stand-in for Vault over TLS, on the same machine | 12 to 25 ms |
 | Vault that refuses the connection, with SecretSpec's retries | 770 ms, then the error |
-| Vault that accepts and never answers | 181 s, then the error |
+| Vault that accepts and never answers, before 0.3 | 181 s, then the error |
+| Vault that accepts and never answers, since 0.3 | 30 s, then the error |
 
 A remote vault adds its own round trips.
 

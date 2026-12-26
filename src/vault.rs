@@ -1,6 +1,10 @@
 use std::collections::HashMap;
 use std::env;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
+use std::time::Duration;
 
 use secretspec::{NamedResolution, ResolutionStatus, Secret, SecretSpecError, Secrets, Spec};
 
@@ -24,7 +28,26 @@ enum Route {
     Undeclared,
 }
 
-pub(crate) fn load(source: &Source) -> Result<Values, Error> {
+#[expect(
+    clippy::disallowed_methods,
+    reason = "SecretSpec's API blocks, and nothing can stop it. The caller waits for the thread, up to \
+              the limit"
+)]
+pub(crate) fn load(source: Arc<Source>, limit: Duration) -> Result<Values, Error> {
+    let (sender, receiver) = mpsc::channel();
+    thread::Builder::new()
+        .name("secret-load".to_owned())
+        .spawn(move || sender.send(load_all(&source)))
+        .map_err(|_| Problem::Stopped)?;
+
+    match receiver.recv_timeout(limit) {
+        Ok(loaded) => loaded,
+        Err(RecvTimeoutError::Timeout) => Err(Problem::Late { limit }.into()),
+        Err(RecvTimeoutError::Disconnected) => Err(Problem::Stopped.into()),
+    }
+}
+
+fn load_all(source: &Source) -> Result<Values, Error> {
     let mut secrets = open(spec(source)?)?;
     secrets.set_as_path_materializer(|_, _| Ok(env::temp_dir().join(PROBE)));
     let (report, mut resolved) = match secrets.validate().map_err(problem)? {

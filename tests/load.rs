@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::process::Command;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use common::{Vault, alone};
 use laravel::testing::prelude::*;
@@ -202,6 +204,45 @@ fn a_vault_that_fails_gives_an_error() {
         text.contains("SecretSpec couldn't read the secrets"),
         "{text}"
     );
+}
+
+#[test]
+fn a_vault_that_never_answers_ends_the_load_at_its_limit() {
+    let vault = Vault::new("silent");
+    vault.hang();
+    let manifest = vault.manifest(SECRETS);
+    let limit = Duration::from_millis(300);
+
+    let start = Instant::now();
+    let text = manifest.load_within(limit).unwrap_err().to_string();
+    let took = start.elapsed();
+
+    assert!(took >= limit && took < Duration::from_secs(10), "{took:?}");
+    assert!(
+        text.contains("within 300ms") && text.contains("`Manifest::load_within`"),
+        "{text}"
+    );
+
+    vault.set(&[("APP_NAME", "Bookings"), ("API_KEY", "k-1")]);
+    assert_eq!(loaded(&manifest)["API_KEY"], "k-1");
+}
+
+#[test]
+fn a_slow_vault_that_answers_before_the_limit_loads() {
+    let vault = Vault::new("slow");
+    vault.hang();
+    let manifest = vault.manifest("API_KEY = { description = \"A key\", providers = [\"plain\"] }");
+
+    let values: BTreeMap<String, String> = thread::scope(|scope| {
+        scope.spawn(|| {
+            thread::sleep(Duration::from_millis(300));
+            vault.answer("API_KEY=k-1\n");
+        });
+        let values = manifest.load_within(Duration::from_secs(20)).unwrap();
+        values.into_iter().collect()
+    });
+
+    assert_eq!(values, pairs(&[("API_KEY", "k-1")]));
 }
 
 #[test]
