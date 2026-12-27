@@ -104,7 +104,7 @@ serde_json = "1"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 # `tests/secrets_model.rs` checks the model of the secrets in each order of its steps.
 stateright = "0.31"
-syn = { version = "2", features = ["full", "visit"] }
+syn = { version = "3", features = ["full", "visit"] }
 tokio = { version = "1", features = ["macros", "rt", "time"] }
 # The oracle searches each log for a value.
 tracing = "0.1"
