@@ -6710,14 +6710,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[patch.unused]]
-name = "redhaven-sourcery"
-version = "0.5.0"
-
-[[patch.unused]]
-name = "redhaven-sourcery-macros"
-version = "0.5.0"
-
-[[patch.unused]]
 name = "redhaven-tenant-contract"
 version = "1.0.1"
 
