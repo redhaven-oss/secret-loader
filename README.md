@@ -40,6 +40,20 @@ APP_KEY = { description = "Encrypts the sessions", providers = ["team"] }
 DB_PASSWORD = { description = "The database's password", providers = ["team"] }
 ```
 
+The provider `local` reads the values from `.env.secrets`, in the folder where the application starts. The `.gitignore` of a new application doesn't cover that file. So ignore it before it holds a value:
+
+```sh
+printf '\n.env.secrets\n' >> .gitignore
+git check-ignore .env.secrets
+```
+
+The second command prints `.env.secrets`. When it prints nothing, Git would commit the file. Then create `.env.secrets`, with the `APP_KEY` of your `.env`, and your database's password:
+
+```dotenv
+APP_KEY=base64:...
+DB_PASSWORD=...
+```
+
 `SECRETSPEC_PROFILE=production` in the process environment chooses the profile.
 
 ## Load the secrets
