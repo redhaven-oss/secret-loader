@@ -1,8 +1,8 @@
 # `scripts/check` runs the tests of each member, and of each package that the workspace excludes. None
 # of them is ever published. `examples/showcase` is a package outside it, with its own lock file.
 [workspace]
-members = ["with-tenantry"]
-default-members = [".", "with-tenantry"]
+members = ["readme", "with-tenantry"]
+default-members = [".", "readme", "with-tenantry"]
 exclude = ["examples/showcase"]
 
 [workspace.package]
@@ -42,6 +42,7 @@ exclude = [
   ".github/",
   "docs/",
   "examples/",
+  "readme/",
   "scripts/",
   "AGENTS.md",
   "CLAUDE.md",
