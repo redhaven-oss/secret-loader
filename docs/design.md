@@ -16,6 +16,7 @@ The crate doesn't:
 
 - Talk to a vault, or have a provider trait of its own.
 - Put a value in the process environment.
+- Check that Git ignores the file of a `dotenv` provider. SecretSpec reads that file, and a deployed binary has no repository. The README's steps ignore the file first, and `readme/` tests them.
 - Read the secrets of a customer. Customers come and go while an application runs, so their secrets belong in the application's database, or in a read of the application's own. A load at startup is too early for them.
 - Refresh a secret other than a database password. The framework reads its configuration once.
 

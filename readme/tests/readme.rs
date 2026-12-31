@@ -131,10 +131,20 @@ fn is_the_program() -> bool {
     env::var_os(PROGRAM).is_some()
 }
 
-/// A folder with the `.env.secrets` that the README's manifest names.
+/// The README, before and in its block `dotenv`, which shows the file with the values.
+fn values() -> (&'static str, &'static str) {
+    let (before, block) = include_str!("../../README.md")
+        .split_once("```dotenv\n")
+        .expect("README.md shows the file with the values, in a block `dotenv`");
+    (before, block.split_once("```").unwrap().0)
+}
+
+/// A folder with the `.env.secrets` that the README's manifest names, and `password` in it.
 fn vault(name: &str, password: &str) -> Vault {
     let vault = Vault::new(name);
-    let secrets = format!("APP_KEY=s3cr3t-key\nDB_PASSWORD={password}\n");
+    let secrets = values()
+        .1
+        .replace("DB_PASSWORD=...", &format!("DB_PASSWORD={password}"));
     fs::write(vault.folder().join(".env.secrets"), secrets).unwrap();
     vault
 }
@@ -199,5 +209,46 @@ fn the_readme_has_the_manifest_that_its_examples_embed() {
     assert!(
         readme.contains(&block),
         "README.md and readme/secretspec.toml have different manifests. Write the same in both."
+    );
+}
+
+/// The README's steps, in the repository of a new application, whose `.gitignore` has no line for
+/// the file of the values. The last line there has no end, so a step that only appends would join it.
+#[test]
+fn the_steps_of_the_readme_ignore_the_values_before_the_file_has_any() {
+    let application = Vault::new("readme_gitignore");
+    let run = |program: &str, arguments: &[&str]| {
+        let output = Command::new(program)
+            .args(arguments)
+            .current_dir(application.folder())
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .output()
+            .unwrap();
+        (
+            output.status.success(),
+            String::from_utf8(output.stdout).unwrap(),
+        )
+    };
+    assert!(run("git", &["init", "--quiet"]).0);
+    fs::write(application.folder().join(".gitignore"), ".env\nThumbs.db").unwrap();
+    let (_, file) = include_str!("../secretspec.toml")
+        .split_once("\"dotenv:")
+        .expect("the manifest has a file with values");
+    let (file, _) = file.split_once('"').unwrap();
+    assert!(!run("git", &["check-ignore", file]).0);
+
+    let steps = values()
+        .0
+        .rsplit_once("```sh\n")
+        .and_then(|(_, steps)| steps.split_once("```"))
+        .map_or("", |(steps, _)| steps);
+    let (_, printed) = run("sh", &["-ec", steps]);
+
+    assert_eq!(
+        printed.trim(),
+        file,
+        "a reader who follows README.md commits the values. The last block `sh` before the block \
+         `dotenv` has to add the file of the provider `local` to .gitignore, and to end with \
+         `git check-ignore` of it."
     );
 }
