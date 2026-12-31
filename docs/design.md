@@ -1,6 +1,6 @@
 # Design
 
-This file records the design of Red Haven Secret Loader 0.3: what it does, its types, and the answers of the spikes that came before the code. Each measurement is of SecretSpec 0.22.0 and Laravel for Rust 0.4.0. It needs Laravel for Rust 0.5, whose password function is the same. It takes one version of the framework, because `Manifest::password` has a type of the framework: with two, Cargo could give the crate another one than the application has.
+This file records the design of Red Haven Secret Loader 0.3: what it does, its types, and the answers of the spikes that came before the code. Each measurement is of SecretSpec 0.22.0 and Laravel for Rust 0.4.0. The README names the version that the crate needs now. It takes one version of the framework, because `Manifest::password` has a type of the framework: with two, Cargo could give the crate another one than the application has.
 
 ## Scope
 

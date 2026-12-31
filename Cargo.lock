@@ -6682,6 +6682,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "redhaven-secret-loader-readme"
+version = "0.4.0"
+dependencies = [
+ "laravel-rust",
+ "proc-macro2",
+ "redhaven-secret-loader",
+]
+
+[[package]]
 name = "redhaven-secret-loader-with-tenantry"
 version = "0.4.0"
 dependencies = [

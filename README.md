@@ -18,7 +18,7 @@ Load secrets from any vault into Laravel for Rust.
 redhaven-secret-loader = { version = "0.4", features = ["vault"] }
 ```
 
-It needs Laravel for Rust 0.5 and Rust 1.99. An application on Laravel for Rust 0.4 needs version 0.1 of this crate. It uses the database driver that the application's `laravel-rust` selects.
+It needs `laravel-rust` 0.7 and Rust 1.99. An application on an older `laravel-rust` needs an older version of this crate. It uses the database driver that the application's `laravel-rust` selects.
 
 Declare the secrets in a `secretspec.toml`, beside `Cargo.toml`. It holds no value, so commit it:
 
@@ -157,6 +157,7 @@ CI loads secrets and rotates a password with real servers of HashiCorp Vault, Op
 - `tests/oracle/`: random rotations, outages, lost secrets, and restarts on a real database, and a search of each log for a value.
 - `tests/vaults.rs`: loads and rotations with real vaults. `scripts/vaults` starts them in Docker and runs it.
 - `with-tenantry/`: an application with [Tenantry](https://crates.io/crates/redhaven-tenantry), which has a database for each tenant. A tenant's new connection logs in after a rotation. This crate itself never depends on Tenantry.
+- `readme/`: the Rust examples of this file, compiled and run.
 - `examples/showcase`: the application's own binary, through a missing secret and a rotation.
 
 ## Disclaimer
