@@ -19,6 +19,7 @@ permissions:
 jobs:
   oracle:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       SECRET_LOADER_ORACLE_SEED: ${{ inputs.seed || github.run_id }}
       SECRET_LOADER_ORACLE_STEPS: 2000
