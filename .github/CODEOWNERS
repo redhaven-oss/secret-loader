@@ -19,6 +19,7 @@
 # The rules of the module graph, the modules without the framework, and comments. The model of the
 # secrets and its `AWAITS`, the oracle of rotations, and the tests with real vaults.
 /tests/architecture.rs        @therecluse26
+/tests/architecture/          @therecluse26
 /tests/secrets_model.rs       @therecluse26
 /tests/oracle/                @therecluse26
 /tests/vaults.rs              @therecluse26
