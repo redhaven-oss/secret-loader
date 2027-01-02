@@ -1,0 +1,7 @@
+.github/CODEOWNERS
+.github/workflows/oracle.yml
+.github/workflows/tests.yml
+clippy.toml
+rust-toolchain.toml
+scripts/check
+scripts/vaults
