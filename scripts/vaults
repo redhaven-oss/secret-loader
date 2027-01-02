@@ -22,11 +22,23 @@ clean() {
 }
 trap clean EXIT
 
-# Starts a container of this run.
+# Downloads again after a failure, since a registry can fail for a moment. It tries five times.
+retry() {
+  local pause
+  for pause in 5 10 20 40; do
+    if "$@"; then return; fi
+    echo "\`$1 $2\` failed, and runs again in $pause seconds." >&2
+    sleep "$pause"
+  done
+  "$@"
+}
+
+# Starts a container of this run. `docker create` downloads the image, and leaves nothing when it fails.
 start() {
   local name=$1
   shift
-  docker run -d --label "$run" --name "$run-$name" --network "$run" --network-alias "$name" "$@" >/dev/null
+  retry docker create --label "$run" --name "$run-$name" --network "$run" --network-alias "$name" "$@" >/dev/null
+  docker start "$run-$name" >/dev/null
 }
 
 # The address of a container's port on this machine.
@@ -50,12 +62,12 @@ emulator=1.0.1358-1
 image=secret-loader-aws-emulator:$emulator
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   mkdir "$folder/image"
-  curl -fsS -o "$folder/image/emulator.rpm" \
+  curl -fsS --retry 3 -o "$folder/image/emulator.rpm" \
     "https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/aws-emulator-$emulator-x86_64.rpm"
   echo "e05805dac25414f60e247e7947a80c02da9b15781b28c1274caa9235276bf378  $folder/image/emulator.rpm" | sha256sum --check --quiet
   printf '%s\n' 'FROM amazonlinux:2023' 'COPY emulator.rpm /' 'RUN rpm -i /emulator.rpm' \
-    'ENTRYPOINT ["aws-emulator", "--telemetry", "off", "--bind", "0.0.0.0"]' |
-    docker build -q -t "$image" -f - "$folder/image" >/dev/null
+    'ENTRYPOINT ["aws-emulator", "--telemetry", "off", "--bind", "0.0.0.0"]' >"$folder/image/Dockerfile"
+  retry docker build -q -t "$image" "$folder/image" >/dev/null
 fi
 
 docker network create "$run" >/dev/null
