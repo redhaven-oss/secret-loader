@@ -17,6 +17,9 @@ APP_NAME = { description = "The name", providers = ["plain"] }
 DB_PASSWORD = { description = "The user's password", providers = ["plain"] }
 "#;
 
+/// The databases of the tenants, and the central one.
+const DATABASES: [&str; 3] = ["loader_wt_acme", "loader_wt_globex", "loader_wt"];
+
 fn tenant(id: &str) -> TenantId {
     id.parse().unwrap()
 }
@@ -78,11 +81,16 @@ async fn a_new_connection_of_a_tenant_logs_in_after_a_rotation() {
             let administrator = user.administrator();
             drop_databases(&administrator).await;
             user.set(&administrator, "one").await;
-            let grants = match administrator.driver() {
-                Driver::Postgres => format!("ALTER ROLE {} CREATEDB", user.name()),
-                _ => format!("GRANT ALL ON `loader\\_wt%`.* TO '{}'@'%'", user.name()),
-            };
-            server::run(&administrator, grants).await;
+            if administrator.driver() == Driver::Postgres {
+                let grant = format!("ALTER ROLE {} CREATEDB", user.name());
+                server::run(&administrator, grant).await;
+            } else {
+                // MySQL deprecates a pattern in the name of a database, so each one has a grant.
+                for name in DATABASES {
+                    let grant = format!("GRANT ALL ON `{name}`.* TO '{}'@'%'", user.name());
+                    server::run(&administrator, grant).await;
+                }
+            }
             let owner = match administrator.driver() {
                 Driver::Postgres => format!(" OWNER {}", user.name()),
                 _ => String::new(),
@@ -135,7 +143,7 @@ async fn drop_databases(administrator: &Connection) {
     } else {
         ""
     };
-    for name in ["loader_wt_acme", "loader_wt_globex", "loader_wt"] {
+    for name in DATABASES {
         let sql = format!("DROP DATABASE IF EXISTS {name}{force}");
         server::run(administrator, sql).await;
     }
